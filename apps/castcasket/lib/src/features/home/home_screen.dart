@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../widgets/common.dart';
+import '../auth/session.dart';
 
 final _listProvider = FutureProvider.family<CuratedList, ListName>(
   (ref, name) => guardApi(() => ref.watch(apiProvider).list(name, limit: 20)),
@@ -24,11 +25,12 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(sessionProvider).value != null;
     return DefaultTabController(
       length: _tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('CastCasket'),
+          title: const Text('Latest'),
           actions: [
             IconButton(
               icon: const Icon(Icons.search),
@@ -40,14 +42,32 @@ class HomeScreen extends ConsumerWidget {
               tooltip: 'About',
               onPressed: () => context.push('/about'),
             ),
+            if (signedIn)
+              IconButton(
+                icon: const Icon(Icons.format_list_numbered),
+                tooltip: 'My picks',
+                onPressed: () => context.go('/me/picks'),
+              )
+            else
+              TextButton(
+                onPressed: () => context.push('/login'),
+                child: const Text('Sign in'),
+              ),
           ],
           bottom: TabBar(
             isScrollable: true,
             tabs: [for (final t in _tabs) Tab(text: t.$2)],
           ),
         ),
-        body: TabBarView(
-          children: [for (final t in _tabs) _ListTab(name: t.$1)],
+        body: Column(
+          children: [
+            if (!signedIn) const _SignUpBanner(),
+            Expanded(
+              child: TabBarView(
+                children: [for (final t in _tabs) _ListTab(name: t.$1)],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -94,6 +114,50 @@ class _ListTab extends ConsumerWidget {
                 ),
                 onTap: () => context.push(routeFor(t.kind, t.id)),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Call to action for signed-out users.
+class _SignUpBanner extends StatelessWidget {
+  const _SignUpBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Make your picks',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Sign up to build pick lists and follow the casts you care about.',
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => context.push('/login'),
+                  child: const Text('Sign in'),
+                ),
+                const SizedBox(width: 4),
+                FilledButton(
+                  onPressed: () => context.push('/signup'),
+                  child: const Text('Sign up'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
