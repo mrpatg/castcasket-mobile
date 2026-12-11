@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CastCasket (dev)",
+      "request": "launch",
+      "type": "dart",
+      "program": "apps/castcasket/lib/main.dart",
+      "args": ["--flavor", "dev", "--dart-define-from-file=apps/castcasket/config/dev.json"]
+    },
+    {
+      "name": "CastCasket (prod)",
+      "request": "launch",
+      "type": "dart",
+      "program": "apps/castcasket/lib/main.dart",
+      "args": ["--flavor", "prod", "--dart-define-from-file=apps/castcasket/config/prod.json"]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "APP_ENV": "dev",
+  "APP_NAME": "CastCasket Dev",
+  "API_BASE_URL": "https://castcasket.com"
+}

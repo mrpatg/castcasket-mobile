@@ -1,0 +1,429 @@
+import 'json.dart';
+
+export 'json.dart' show Json;
+
+enum LifeStatus {
+  alive,
+  dead,
+  unknown;
+
+  static LifeStatus parse(Object? v) => switch (v) {
+    'alive' => alive,
+    'dead' => dead,
+    _ => unknown,
+  };
+}
+
+/// `alive | dead | mixed | unknown`, used to colour stats.
+enum Tone {
+  alive,
+  dead,
+  mixed,
+  unknown;
+
+  static Tone parse(Object? v) =>
+      values.firstWhere((t) => t.name == v, orElse: () => unknown);
+}
+
+enum MediaKind {
+  movie,
+  tv,
+  season,
+  episode,
+  person;
+
+  static MediaKind parse(Object? v) =>
+      values.firstWhere((k) => k.name == v, orElse: () => movie);
+}
+
+class Photo {
+  const Photo({this.small, this.large});
+  factory Photo.fromJson(Json j) =>
+      Photo(small: asString(j['small']), large: asString(j['large']));
+  final String? small;
+  final String? large;
+}
+
+class SearchResult {
+  const SearchResult({
+    required this.kind,
+    required this.id,
+    required this.title,
+    this.year,
+    this.overview = '',
+    this.poster,
+    required this.path,
+  });
+  factory SearchResult.fromJson(Json j) => SearchResult(
+    kind: MediaKind.parse(j['kind']),
+    id: asInt(j['id']) ?? 0,
+    title: asString(j['title']) ?? '',
+    year: asInt(j['year']),
+    overview: asString(j['overview']) ?? '',
+    poster: asString(j['poster']),
+    path: asString(j['path']) ?? '',
+  );
+  final MediaKind kind;
+  final int id;
+  final String title;
+  final int? year;
+  final String overview;
+  final String? poster;
+  final String path;
+}
+
+class PersonResult {
+  const PersonResult({
+    required this.id,
+    required this.name,
+    this.photo,
+    this.knownFor = const [],
+    required this.path,
+  });
+  factory PersonResult.fromJson(Json j) => PersonResult(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    photo: asString(j['photo']),
+    knownFor: asStrings(j['knownFor']),
+    path: asString(j['path']) ?? '',
+  );
+  final int id;
+  final String name;
+  final String? photo;
+  final List<String> knownFor;
+  final String path;
+}
+
+class SearchPage {
+  const SearchPage({
+    required this.query,
+    required this.page,
+    required this.totalPages,
+    required this.totalResults,
+    required this.results,
+    required this.people,
+  });
+  factory SearchPage.fromJson(Json j) => SearchPage(
+    query: asString(j['query']) ?? '',
+    page: asInt(j['page']) ?? 1,
+    totalPages: asInt(j['totalPages']) ?? 0,
+    totalResults: asInt(j['totalResults']) ?? 0,
+    results: asList(j['results'], SearchResult.fromJson),
+    people: asList(j['people'], PersonResult.fromJson),
+  );
+  final String query;
+  final int page;
+  final int totalPages;
+  final int totalResults;
+  final List<SearchResult> results;
+  final List<PersonResult> people;
+}
+
+class CastStats {
+  const CastStats({
+    required this.total,
+    required this.alive,
+    required this.dead,
+    required this.unknown,
+    this.percentDead,
+    required this.verdict,
+    required this.tone,
+  });
+  factory CastStats.fromJson(Json j) => CastStats(
+    total: asInt(j['total']) ?? 0,
+    alive: asInt(j['alive']) ?? 0,
+    dead: asInt(j['dead']) ?? 0,
+    unknown: asInt(j['unknown']) ?? 0,
+    percentDead: asInt(j['percentDead']),
+    verdict: asString(j['verdict']) ?? '',
+    tone: Tone.parse(j['tone']),
+  );
+  final int total;
+  final int alive;
+  final int dead;
+  final int unknown;
+  final int? percentDead;
+  final String verdict;
+  final Tone tone;
+}
+
+class CastMember {
+  const CastMember({
+    required this.id,
+    required this.name,
+    required this.character,
+    this.episodeCount,
+    required this.order,
+    this.guest = false,
+    required this.status,
+    this.born,
+    this.died,
+    this.age,
+    this.ageApproximate = false,
+    this.photo,
+  });
+  factory CastMember.fromJson(Json j) => CastMember(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    character: asString(j['character']) ?? '',
+    episodeCount: asInt(j['episodeCount']),
+    order: asInt(j['order']) ?? 0,
+    guest: j['guest'] == true,
+    status: LifeStatus.parse(j['status']),
+    born: asString(j['born']),
+    died: asString(j['died']),
+    age: asInt(j['age']),
+    ageApproximate: j['ageApproximate'] == true,
+    photo: j['photo'] is Map<String, dynamic>
+        ? Photo.fromJson(j['photo'] as Json)
+        : null,
+  );
+  final int id;
+  final String name;
+  final String character;
+  final int? episodeCount;
+  final int order;
+  final bool guest;
+  final LifeStatus status;
+  final String? born;
+  final String? died;
+  final int? age;
+  final bool ageApproximate;
+  final Photo? photo;
+}
+
+/// A movie, show, season or episode with its cast.
+class TitlePage {
+  const TitlePage({
+    required this.kind,
+    required this.id,
+    required this.title,
+    this.subtitle,
+    required this.path,
+    this.overview = '',
+    this.poster,
+    this.backdrop,
+    this.genres = const [],
+    this.released,
+    this.summary = '',
+    required this.stats,
+    this.cast = const [],
+    this.castTotal = 0,
+    this.checkedAt,
+    this.raw = const {},
+  });
+  factory TitlePage.fromJson(Json j) => TitlePage(
+    kind: MediaKind.parse(j['kind']),
+    id: asInt(j['id']) ?? 0,
+    title: asString(j['title']) ?? '',
+    subtitle: asString(j['subtitle']),
+    path: asString(j['path']) ?? '',
+    overview: asString(j['overview']) ?? '',
+    poster: asString(j['poster']),
+    backdrop: asString(j['backdrop']),
+    genres: asStrings(j['genres']),
+    released: asString(j['released']),
+    summary: asString(j['summary']) ?? '',
+    stats: CastStats.fromJson((j['stats'] as Json?) ?? const {}),
+    cast: asList(j['cast'], CastMember.fromJson),
+    castTotal: asInt(j['castTotal']) ?? 0,
+    checkedAt: asDate(j['checkedAt']),
+    raw: j,
+  );
+  final MediaKind kind;
+  final int id;
+  final String title;
+  final String? subtitle;
+  final String path;
+  final String overview;
+  final String? poster;
+  final String? backdrop;
+  final List<String> genres;
+  final String? released;
+  final String summary;
+  final CastStats stats;
+  final List<CastMember> cast;
+  final int castTotal;
+  final DateTime? checkedAt;
+
+  /// The full response, for fields not modelled yet (seasons, watch, etc.).
+  final Json raw;
+}
+
+class PersonCredit {
+  const PersonCredit({
+    required this.kind,
+    required this.id,
+    required this.title,
+    this.year,
+    this.character = '',
+    this.poster,
+    required this.path,
+  });
+  factory PersonCredit.fromJson(Json j) => PersonCredit(
+    kind: MediaKind.parse(j['kind']),
+    id: asInt(j['id']) ?? 0,
+    title: asString(j['title']) ?? '',
+    year: asInt(j['year']),
+    character: asString(j['character']) ?? '',
+    poster: asString(j['poster']),
+    path: asString(j['path']) ?? '',
+  );
+  final MediaKind kind;
+  final int id;
+  final String title;
+  final int? year;
+  final String character;
+  final String? poster;
+  final String path;
+}
+
+class PersonPage {
+  const PersonPage({
+    required this.id,
+    required this.name,
+    required this.path,
+    required this.status,
+    this.born,
+    this.died,
+    this.age,
+    this.photo,
+    this.biography = '',
+    this.knownFor = const [],
+    this.recentCredits = const [],
+  });
+  factory PersonPage.fromJson(Json j) => PersonPage(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    path: asString(j['path']) ?? '',
+    status: LifeStatus.parse(j['status']),
+    born: asString(j['born']),
+    died: asString(j['died']),
+    age: asInt(j['age']),
+    photo: j['photo'] is Map<String, dynamic>
+        ? Photo.fromJson(j['photo'] as Json)
+        : null,
+    biography: asString(j['biography']) ?? '',
+    knownFor: asList(j['knownFor'], PersonCredit.fromJson),
+    recentCredits: asList(j['recentCredits'], PersonCredit.fromJson),
+  );
+  final int id;
+  final String name;
+  final String path;
+  final LifeStatus status;
+  final String? born;
+  final String? died;
+  final int? age;
+  final Photo? photo;
+  final String biography;
+  final List<PersonCredit> knownFor;
+  final List<PersonCredit> recentCredits;
+}
+
+/// Names accepted by `GET /api/v1/lists/{name}`.
+enum ListName {
+  recentLosses('recent-losses'),
+  recentDeaths('recent-deaths'),
+  mostGone('most-gone'),
+  lastOneStanding('last-one-standing'),
+  stillHere('still-here');
+
+  const ListName(this.slug);
+  final String slug;
+}
+
+/// A curated list. Items are either titles or deaths depending on the list.
+class CuratedList {
+  const CuratedList({
+    required this.name,
+    required this.heading,
+    this.description = '',
+    this.titles = const [],
+    this.deaths = const [],
+  });
+  factory CuratedList.fromJson(Json j) {
+    final items = (j['items'] as List?) ?? const [];
+    final maps = items.whereType<Map<String, dynamic>>();
+    // Title items carry a `kind`; death items do not.
+    return CuratedList(
+      name: asString(j['name']) ?? '',
+      heading: asString(j['heading']) ?? '',
+      description: asString(j['description']) ?? '',
+      titles: maps
+          .where((m) => m.containsKey('kind'))
+          .map(ListTitle.fromJson)
+          .toList(),
+      deaths: maps
+          .where((m) => !m.containsKey('kind'))
+          .map(ListDeath.fromJson)
+          .toList(),
+    );
+  }
+  final String name;
+  final String heading;
+  final String description;
+  final List<ListTitle> titles;
+  final List<ListDeath> deaths;
+}
+
+class ListTitle {
+  const ListTitle({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.path,
+    this.year,
+    this.poster,
+    this.castTotal = 0,
+    this.alive = 0,
+    this.dead = 0,
+    this.percentDead,
+  });
+  factory ListTitle.fromJson(Json j) => ListTitle(
+    kind: MediaKind.parse(j['kind']),
+    id: asInt(j['id']) ?? 0,
+    title: asString(j['title']) ?? '',
+    path: asString(j['path']) ?? '',
+    year: asInt(j['year']),
+    poster: asString(j['poster']),
+    castTotal: asInt(j['castTotal']) ?? 0,
+    alive: asInt(j['alive']) ?? 0,
+    dead: asInt(j['dead']) ?? 0,
+    percentDead: asInt(j['percentDead']),
+  );
+  final MediaKind kind;
+  final int id;
+  final String title;
+  final String path;
+  final int? year;
+  final String? poster;
+  final int castTotal;
+  final int alive;
+  final int dead;
+  final int? percentDead;
+}
+
+class ListDeath {
+  const ListDeath({
+    required this.id,
+    required this.name,
+    required this.died,
+    this.age,
+    this.photo,
+    this.latestTitle,
+  });
+  factory ListDeath.fromJson(Json j) => ListDeath(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    died: asString(j['died']) ?? '',
+    age: asInt(j['age']),
+    photo: asString(j['photo']),
+    latestTitle: j['latest'] is Map ? asString(j['latest']['title']) : null,
+  );
+  final int id;
+  final String name;
+  final String died;
+  final int? age;
+  final String? photo;
+  final String? latestTitle;
+}

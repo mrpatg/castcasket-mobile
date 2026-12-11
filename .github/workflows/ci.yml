@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, analyze, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: flutter analyze
+      - name: Test app_core
+        working-directory: packages/app_core
+        run: flutter test
+      - name: Test castcasket_api
+        working-directory: packages/castcasket_api
+        run: dart test
+      - name: Test app
+        working-directory: apps/castcasket
+        run: flutter test
+
+  build-android:
+    name: Build APK (${{ matrix.flavor }})
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        flavor: [dev, prod]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Build APK
+        working-directory: apps/castcasket
+        # Release builds are signed with the debug key until a signing key is
+        # added as a repository secret (see docs/ROADMAP.md, phase 1).
+        run: >
+          flutter build apk --release
+          --flavor ${{ matrix.flavor }}
+          --dart-define-from-file=config/${{ matrix.flavor }}.json
+          --build-number=${{ github.run_number }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: castcasket-${{ matrix.flavor }}-${{ github.run_number }}
+          path: apps/castcasket/build/app/outputs/flutter-apk/*.apk
+          retention-days: 14

@@ -1,0 +1,8 @@
+name: castcasket_workspace
+publish_to: none
+environment:
+  sdk: ^3.14.3
+workspace:
+  - apps/castcasket
+  - packages/app_core
+  - packages/castcasket_api
