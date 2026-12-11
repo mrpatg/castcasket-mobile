@@ -427,3 +427,123 @@ class ListDeath {
   final String? photo;
   final String? latestTitle;
 }
+
+/// Signed-in user (`AuthUser`).
+class AuthUser {
+  const AuthUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    this.emailVerified = false,
+    this.image,
+  });
+  factory AuthUser.fromJson(Json j) => AuthUser(
+    id: asString(j['id']) ?? '',
+    name: asString(j['name']) ?? '',
+    email: asString(j['email']) ?? '',
+    emailVerified: j['emailVerified'] == true,
+    image: asString(j['image']),
+  );
+  final String id;
+  final String name;
+  final String email;
+  final bool emailVerified;
+  final String? image;
+}
+
+/// Result of sign-in / sign-up (`AuthResult`).
+class AuthResult {
+  const AuthResult({required this.token, required this.user});
+  factory AuthResult.fromJson(Json j) => AuthResult(
+    token: asString(j['token']) ?? '',
+    user: AuthUser.fromJson((j['user'] as Json?) ?? const {}),
+  );
+  final String token;
+  final AuthUser user;
+}
+
+/// One of your pick lists, as listed by `GET /me/picks`.
+class PickListSummary {
+  const PickListSummary({
+    required this.id,
+    required this.name,
+    this.count = 0,
+    this.updatedAt,
+  });
+  factory PickListSummary.fromJson(Json j) => PickListSummary(
+    id: asString(j['id']) ?? '${j['id'] ?? ''}',
+    name: asString(j['name']) ?? '',
+    count: asInt(j['count']) ?? 0,
+    updatedAt: asDate(j['updatedAt']),
+  );
+  final String id;
+  final String name;
+  final int count;
+  final DateTime? updatedAt;
+}
+
+class PickPerson {
+  const PickPerson({
+    required this.id,
+    required this.name,
+    this.note,
+    required this.status,
+    this.age,
+    this.died,
+    this.photo,
+  });
+  factory PickPerson.fromJson(Json j) => PickPerson(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    note: asString(j['note']),
+    status: LifeStatus.parse(j['status']),
+    age: asInt(j['age']),
+    died: asString(j['died']),
+    photo: switch (j['photo']) {
+      final Map<String, dynamic> m => Photo.fromJson(m),
+      final String s => Photo(small: s, large: s),
+      _ => null,
+    },
+  );
+  final int id;
+  final String name;
+  final String? note;
+  final LifeStatus status;
+  final int? age;
+  final String? died;
+  final Photo? photo;
+}
+
+/// A full pick list (`GET /picks/{id}`).
+class PickList {
+  const PickList({
+    required this.id,
+    required this.name,
+    this.note,
+    this.mine = false,
+    this.shareUrl,
+    this.headline,
+    this.people = const [],
+    this.stats,
+  });
+  factory PickList.fromJson(Json j) => PickList(
+    id: asString(j['id']) ?? '${j['id'] ?? ''}',
+    name: asString(j['name']) ?? '',
+    note: asString(j['note']),
+    mine: j['mine'] == true,
+    shareUrl: asString(j['shareUrl']),
+    headline: asString(j['headline']),
+    people: asList(j['people'], PickPerson.fromJson),
+    stats: j['stats'] is Map<String, dynamic>
+        ? CastStats.fromJson(j['stats'] as Json)
+        : null,
+  );
+  final String id;
+  final String name;
+  final String? note;
+  final bool mine;
+  final String? shareUrl;
+  final String? headline;
+  final List<PickPerson> people;
+  final CastStats? stats;
+}

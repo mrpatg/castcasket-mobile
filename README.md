@@ -36,6 +36,14 @@ First time on a new machine: [docs/SETUP.md](docs/SETUP.md).
    from the run's **Artifacts** to sideload.
 3. Merge when green.
 
+## Branding
+
+- Colours and logo path: `apps/castcasket/lib/src/brand.dart`
+- Logo: `apps/castcasket/assets/brand/logo.png` (transparent, 1024px) and
+  `splash_android12.png` (1152px, logo inside the middle 640px)
+- After replacing them, regenerate the native splash:
+  `cd apps/castcasket && dart run flutter_native_splash:create`
+
 ## Reusing this as a base
 
 See [docs/TEMPLATE.md](docs/TEMPLATE.md).

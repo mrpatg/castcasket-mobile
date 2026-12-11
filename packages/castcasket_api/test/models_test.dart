@@ -70,4 +70,35 @@ void main() {
     expect(l.deaths.single.name, 'A');
     expect(l.titles.single.title, 'B');
   });
+
+  test('AuthResult parses token and user', () {
+    final r = AuthResult.fromJson({
+      'token': 't0k',
+      'user': {'id': 'u1', 'name': 'Pat', 'email': 'p@x.com'},
+    });
+    expect(r.token, 't0k');
+    expect(r.user.email, 'p@x.com');
+  });
+
+  test('PickList parses people and accepts numeric ids', () {
+    final l = PickList.fromJson({
+      'id': 7,
+      'name': 'My dead pool',
+      'mine': true,
+      'people': [
+        {'id': 1, 'name': 'A', 'status': 'alive', 'photo': 'https://x/a.jpg'},
+        {
+          'id': 2,
+          'name': 'B',
+          'status': 'dead',
+          'photo': {'small': 's', 'large': 'l'},
+        },
+      ],
+      'stats': {'alive': 1, 'dead': 1, 'verdict': 'Half gone'},
+    });
+    expect(l.id, '7');
+    expect(l.people.first.photo?.small, 'https://x/a.jpg');
+    expect(l.people.last.status, LifeStatus.dead);
+    expect(l.stats?.verdict, 'Half gone');
+  });
 }
