@@ -16,3 +16,6 @@ key.properties
 
 # OS
 .DS_Store
+
+# ...except the shared, non-secret test key
+!apps/castcasket/android/app/test-signing.keystore
