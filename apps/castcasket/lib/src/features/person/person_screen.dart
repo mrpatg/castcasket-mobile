@@ -1,7 +1,6 @@
 import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
@@ -64,7 +63,7 @@ class PersonScreen extends ConsumerWidget {
                   c.year == null ? c.title : '${c.title} (${c.year})',
                 ),
                 subtitle: c.character.isEmpty ? null : Text(c.character),
-                onTap: () => context.push(routeFor(c.kind, c.id)),
+                onTap: () => context.openDetail(routeFor(c.kind, c.id)),
               ),
           ],
         ),

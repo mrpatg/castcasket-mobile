@@ -1,0 +1,42 @@
+import 'package:app_core/app_core.dart';
+import 'package:castcasket/src/app.dart';
+import 'package:castcasket/src/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('opens Home with a five-tab bar and switches tabs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              env: 'test',
+              appName: 'Test',
+              apiBaseUrl: 'https://example.invalid',
+            ),
+          ),
+          tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+        ],
+        child: const CastCasketApp(),
+      ),
+    );
+    // Splash → Home once the (empty) session resolves.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
+    expect(find.text('Make your picks'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.person_outline));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Sign in'), findsWidgets);
+  });
+}
