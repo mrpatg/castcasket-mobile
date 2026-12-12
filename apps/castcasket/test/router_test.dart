@@ -24,26 +24,28 @@ void main() {
       expect(go(loading, '/'), '/splash');
     });
 
-    test('splash opens My picks when signed in', () {
-      expect(go(signedIn, '/splash'), '/me/picks');
-    });
-
-    test('splash opens latest when signed out', () {
+    test('splash opens Home whether signed in or not', () {
+      expect(go(signedIn, '/splash'), '/');
       expect(go(signedOut, '/splash'), '/');
     });
 
-    test('signed-out users are sent to login from My picks', () {
-      expect(go(signedOut, '/me/picks'), '/login');
+    test('old links map onto tabs', () {
+      expect(go(signedOut, '/login'), '/account');
+      expect(go(signedOut, '/signup'), '/account?mode=signup');
+      expect(go(signedIn, '/me/picks'), '/picks');
     });
 
-    test('signed-in users skip login and sign up', () {
-      expect(go(signedIn, '/login'), '/me/picks');
-      expect(go(signedIn, '/signup'), '/me/picks');
+    test('tab and detail pages pass through', () {
+      expect(go(signedOut, '/browse/movie/238'), isNull);
+      expect(go(signedIn, '/picks'), isNull);
     });
+  });
 
-    test('public pages are open to everyone', () {
-      expect(go(signedOut, '/movie/238'), isNull);
-      expect(go(signedIn, '/'), isNull);
-    });
+  test('tabPrefix keeps detail pages inside the current tab', () {
+    expect(tabPrefix('/browse'), '/browse');
+    expect(tabPrefix('/search/person/2'), '/search');
+    expect(tabPrefix('/'), '');
+    expect(tabPrefix('/movie/238'), '');
+    expect(tabPrefix('/picks/pick/7'), '/picks');
   });
 }

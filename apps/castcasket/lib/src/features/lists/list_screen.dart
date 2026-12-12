@@ -43,14 +43,7 @@ class ListScreen extends ConsumerWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              for (final t in list.titles) ...[
-                TitleCard(title: t),
-                const SizedBox(height: 10),
-              ],
-              for (final d in list.deaths) ...[
-                DeathCard(death: d),
-                const SizedBox(height: 10),
-              ],
+              ...curatedListCards(list),
             ],
           ),
         ),

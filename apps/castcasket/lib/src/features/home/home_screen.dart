@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../router.dart';
 import '../../theme.dart';
 import '../../widgets/site.dart';
 import '../auth/session.dart';
 import '../lists/lists.dart';
+import '../picks/my_picks_screen.dart';
 
-/// The site's home page: headline and search, then the latest lists.
+/// The Home (logo) tab, laid out like the site's home page: headline and
+/// search, then your picks (signed in) or a sign-up card, then the latest
+/// lists.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -18,21 +22,33 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final signedIn = ref.watch(sessionProvider).value != null;
+    final user = ref.watch(sessionProvider).value;
     return Scaffold(
       appBar: const SiteAppBar(showSearch: false),
       body: RefreshIndicator(
-        onRefresh: () => Future.wait([
-          ref.refresh(curatedListProvider(ListName.recentLosses).future),
-          ref.refresh(curatedListProvider(ListName.recentDeaths).future),
-        ]),
+        onRefresh: () async {
+          if (user != null) ref.invalidate(myPicksProvider);
+          await Future.wait([
+            ref.refresh(curatedListProvider(ListName.recentLosses).future),
+            ref.refresh(curatedListProvider(ListName.recentDeaths).future),
+          ]);
+        },
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             const _Hero(),
             const SizedBox(height: 28),
             const StatusLegend(),
-            if (!signedIn) ...[const SizedBox(height: 24), const _SignUpCard()],
+            if (user == null) ...[
+              const SizedBox(height: 24),
+              const SignUpBanner(),
+            ] else ...[
+              SectionHeader(
+                title: 'Your picks',
+                onSeeAll: () => context.go('/picks'),
+              ),
+              const _PicksStrip(),
+            ],
             _Section(name: ListName.recentLosses, limit: _preview),
             _Section(name: ListName.recentDeaths, limit: _preview),
             const SizedBox(height: 28),
@@ -61,7 +77,7 @@ class _Hero extends StatelessWidget {
     final c = SiteColors.of(context);
     void search(String q) {
       if (q.trim().isEmpty) return;
-      context.push(Uri(path: '/search', queryParameters: {'q': q}).toString());
+      context.go(Uri(path: '/search', queryParameters: {'q': q}).toString());
     }
 
     return Padding(
@@ -196,22 +212,13 @@ class _Section extends ConsumerWidget {
       children: [
         SectionHeader(
           title: name.label,
-          onSeeAll: () => context.push('/lists/${name.slug}'),
+          onSeeAll: () => context.openDetail('/lists/${name.slug}'),
         ),
         Padding(
           padding: kPagePadding,
           child: switch (value) {
             AsyncData(:final value) => Column(
-              children: [
-                for (final t in value.titles.take(limit)) ...[
-                  TitleCard(title: t),
-                  const SizedBox(height: 10),
-                ],
-                for (final d in value.deaths.take(limit)) ...[
-                  DeathCard(death: d),
-                  const SizedBox(height: 10),
-                ],
-              ],
+              children: curatedListCards(value, limit: limit),
             ),
             AsyncError(:final error) => ErrorView(
               error: error,
@@ -244,7 +251,7 @@ class _ListLinks extends StatelessWidget {
           for (final n in ListName.values)
             PillChip(
               label: n.label,
-              onTap: () => context.push('/lists/${n.slug}'),
+              onTap: () => context.openDetail('/lists/${n.slug}'),
             ),
         ],
       ),
@@ -252,9 +259,11 @@ class _ListLinks extends StatelessWidget {
   }
 }
 
-/// Call to action for signed-out users.
-class _SignUpCard extends StatelessWidget {
-  const _SignUpCard();
+/// Call to action for signed-out users, on Home and the Picks tab.
+class SignUpBanner extends StatelessWidget {
+  const SignUpBanner({super.key, this.message});
+
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -273,8 +282,9 @@ class _SignUpCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Save favorites and build shareable lineups of up to 20 '
-                'cast members.',
+                message ??
+                    'Save favorites and build shareable lineups of up to 20 '
+                        'cast members.',
                 style: TextStyle(color: c.muted, height: 1.4),
               ),
               const SizedBox(height: 12),
@@ -282,13 +292,13 @@ class _SignUpCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: FilledButton(
-                      onPressed: () => context.push('/signup'),
+                      onPressed: () => context.go('/account?mode=signup'),
                       child: const Text('Create an account'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton(
-                    onPressed: () => context.push('/login'),
+                    onPressed: () => context.go('/account'),
                     child: const Text('Sign in'),
                   ),
                 ],
@@ -296,6 +306,73 @@ class _SignUpCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Your pick lists as a row of cards.
+class _PicksStrip extends ConsumerWidget {
+  const _PicksStrip();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = SiteColors.of(context);
+    final picks = ref.watch(myPicksProvider);
+    Widget note(String text) => Padding(
+      padding: kPagePadding,
+      child: Text(text, style: TextStyle(color: c.muted)),
+    );
+    return SizedBox(
+      height: 92,
+      child: picks.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Center(child: note("Couldn't load your picks.")),
+        data: (lists) => lists.isEmpty
+            ? Align(
+                alignment: Alignment.centerLeft,
+                child: note('No pick lists yet.'),
+              )
+            : ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: kPagePadding,
+                itemCount: lists.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 10),
+                itemBuilder: (_, i) {
+                  final l = lists[i];
+                  return SizedBox(
+                    width: 180,
+                    child: Card(
+                      child: InkWell(
+                        onTap: () => context.openDetail('/pick/${l.id}'),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                l.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${l.count} '
+                                '${l.count == 1 ? 'person' : 'people'}',
+                                style: TextStyle(color: c.muted, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }

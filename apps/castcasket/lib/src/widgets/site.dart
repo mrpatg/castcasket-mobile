@@ -67,7 +67,7 @@ class Wordmark extends StatelessWidget {
 }
 
 /// The site header: logo and wordmark, an optional search field, and a
-/// sign-in pill or account menu.
+/// sign-in pill (or your initial) that opens the Account tab.
 class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const SiteAppBar({super.key, this.showSearch = true});
 
@@ -82,6 +82,8 @@ class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
     final c = SiteColors.of(context);
     final user = ref.watch(sessionProvider).value;
     final canPop = context.canPop();
+    final onAccountTab = GoRouterState.of(context).uri.path
+        .startsWith('/account');
     return AppBar(
       automaticallyImplyLeading: false,
       titleSpacing: canPop ? 0 : 16,
@@ -89,7 +91,7 @@ class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
       title: Row(
         children: [
           GestureDetector(
-            onTap: () => context.go(user == null ? '/' : '/me/picks'),
+            onTap: () => context.go('/'),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [LogoMark(), SizedBox(width: 8), Wordmark()],
@@ -97,52 +99,47 @@ class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
           ),
           const SizedBox(width: 10),
           if (showSearch)
-            Expanded(child: _HeaderSearch(onTap: () => context.push('/search')))
+            Expanded(child: _HeaderSearch(onTap: () => context.go('/search')))
           else
             const Spacer(),
         ],
       ),
       actions: [
-        if (user == null)
+        if (!onAccountTab)
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: OutlinedButton.icon(
-              onPressed: () => context.push('/login'),
-              icon: Icon(Icons.person_outline, size: 18, color: c.primary),
-              label: Text('Sign in', style: TextStyle(color: c.primary)),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 34),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                shape: const StadiumBorder(),
-                backgroundColor: c.surface.withValues(alpha: 0.6),
-              ),
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: PopupMenuButton<String>(
-              tooltip: 'Account',
-              icon: CircleAvatar(
-                radius: 15,
-                backgroundColor: c.field,
-                child: Icon(Icons.person_outline, size: 18, color: c.primary),
-              ),
-              onSelected: (v) => switch (v) {
-                'signout' => ref.read(sessionProvider.notifier).signOut(),
-                _ => context.push(v),
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(enabled: false, child: Text(user.email)),
-                const PopupMenuItem(
-                  value: '/me/picks',
-                  child: Text('My picks'),
-                ),
-                const PopupMenuItem(value: '/', child: Text('Latest')),
-                const PopupMenuItem(value: '/about', child: Text('About')),
-                const PopupMenuItem(value: 'signout', child: Text('Sign out')),
-              ],
-            ),
+            child: user == null
+                ? OutlinedButton.icon(
+                    onPressed: () => context.go('/account'),
+                    icon: Icon(
+                      Icons.person_outline,
+                      size: 18,
+                      color: c.primary,
+                    ),
+                    label: Text('Sign in', style: TextStyle(color: c.primary)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: const StadiumBorder(),
+                      backgroundColor: c.surface.withValues(alpha: 0.6),
+                    ),
+                  )
+                : IconButton(
+                    tooltip: 'Account',
+                    onPressed: () => context.go('/account'),
+                    icon: CircleAvatar(
+                      radius: 15,
+                      backgroundColor: c.field,
+                      child: Text(
+                        user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
+                        style: TextStyle(
+                          color: c.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
           ),
       ],
     );
@@ -347,7 +344,7 @@ class TitleCard extends StatelessWidget {
     final survivor = t.lastSurvivor;
     return Card(
       child: InkWell(
-        onTap: () => context.push(routeFor(t.kind, t.id)),
+        onTap: () => context.openDetail(routeFor(t.kind, t.id)),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -423,7 +420,7 @@ class DeathCard extends StatelessWidget {
     final body = TextStyle(fontSize: 14, color: c.muted, height: 1.4);
     return Card(
       child: InkWell(
-        onTap: () => context.push(routeFor(MediaKind.person, d.id)),
+        onTap: () => context.openDetail(routeFor(MediaKind.person, d.id)),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -457,7 +454,7 @@ class DeathCard extends StatelessWidget {
                               GestureDetector(
                                 onTap: latest.id == 0
                                     ? null
-                                    : () => context.push(
+                                    : () => context.openDetail(
                                         routeFor(latest.kind, latest.id),
                                       ),
                                 child: Text.rich(
@@ -494,3 +491,15 @@ class DeathCard extends StatelessWidget {
     );
   }
 }
+
+/// Cards for every item of a curated list (titles or deaths).
+List<Widget> curatedListCards(CuratedList list, {int? limit}) => [
+  for (final t in list.titles.take(limit ?? list.titles.length)) ...[
+    TitleCard(title: t),
+    const SizedBox(height: 10),
+  ],
+  for (final d in list.deaths.take(limit ?? list.deaths.length)) ...[
+    DeathCard(death: d),
+    const SizedBox(height: 10),
+  ],
+];

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
@@ -61,7 +60,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           padding: const EdgeInsets.only(right: 12),
           child: TextField(
             controller: _text,
-            autofocus: widget.initialQuery.isEmpty,
+            autofocus: false,
             textInputAction: TextInputAction.search,
             onChanged: _onChanged,
             onSubmitted: (v) => setState(() => _query = v),
@@ -167,7 +166,7 @@ class _PersonCard extends StatelessWidget {
     final p = person;
     return Card(
       child: InkWell(
-        onTap: () => context.push(routeFor(MediaKind.person, p.id)),
+        onTap: () => context.openDetail(routeFor(MediaKind.person, p.id)),
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(
@@ -215,7 +214,7 @@ class _ResultCard extends StatelessWidget {
     final isTv = r.kind == MediaKind.tv;
     return Card(
       child: InkWell(
-        onTap: () => context.push(routeFor(r.kind, r.id)),
+        onTap: () => context.openDetail(routeFor(r.kind, r.id)),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

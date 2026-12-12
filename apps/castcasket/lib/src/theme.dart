@@ -241,5 +241,36 @@ ThemeData siteTheme(Brightness brightness) {
       ),
     ),
     listTileTheme: ListTileThemeData(iconColor: c.muted),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: c.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 68,
+      indicatorColor: c.primary.withValues(alpha: 0.14),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? c.primary : c.muted,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: 'Open Sans',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: s.contains(WidgetState.selected) ? c.primary : c.muted,
+        ),
+      ),
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: c.primary,
+      unselectedLabelColor: c.muted,
+      indicatorColor: c.primary,
+      dividerColor: c.border,
+      labelStyle: const TextStyle(
+        fontFamily: 'Open Sans',
+        fontWeight: FontWeight.w600,
+        fontSize: 14,
+      ),
+    ),
   );
 }
