@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
@@ -50,7 +49,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: AppBar(
         title: TextField(
-          autofocus: true,
+          autofocus: false,
           decoration: const InputDecoration(
             hintText: 'Movies, shows, people',
             border: InputBorder.none,
@@ -76,7 +75,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   leading: Artwork(url: p.photo, icon: Icons.person, size: 40),
                   title: Text(p.name),
                   subtitle: Text(p.knownFor.take(2).join(', ')),
-                  onTap: () => context.push(routeFor(MediaKind.person, p.id)),
+                  onTap: () =>
+                      context.openDetail(routeFor(MediaKind.person, p.id)),
                 ),
               for (final r in page.results)
                 ListTile(
@@ -85,7 +85,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     r.year == null ? r.title : '${r.title} (${r.year})',
                   ),
                   subtitle: Text(r.kind == MediaKind.tv ? 'TV show' : 'Movie'),
-                  onTap: () => context.push(routeFor(r.kind, r.id)),
+                  onTap: () => context.openDetail(routeFor(r.kind, r.id)),
                 ),
             ],
           );
