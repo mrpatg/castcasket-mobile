@@ -28,6 +28,19 @@ android {
         versionName = flutter.versionName
     }
 
+    // Shared test key (committed on purpose, NOT secret) so every build, local
+    // or CI, has the same signature and installs over the previous one.
+    // Replace with a private upload key from GitHub secrets before the Play
+    // Store (see docs/ROADMAP.md, phase 4).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("test-signing.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     // Flavors: "dev" installs side by side with "prod" (different app id + name).
     // Pair each with its config file: --flavor dev --dart-define-from-file=config/dev.json
     flavorDimensions += "env"
@@ -46,8 +59,7 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Test key for now; see signingConfigs above.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
