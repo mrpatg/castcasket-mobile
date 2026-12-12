@@ -7,6 +7,8 @@ import 'features/about/about_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/session.dart';
 import 'features/home/home_screen.dart';
+import 'features/lists/list_screen.dart';
+import 'features/lists/lists.dart';
 import 'features/person/person_screen.dart';
 import 'features/picks/my_picks_screen.dart';
 import 'features/picks/pick_list_screen.dart';
@@ -37,7 +39,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/signup',
         builder: (_, _) => const LoginScreen(startOnSignUp: true),
       ),
-      GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+      GoRoute(
+        path: '/search',
+        builder: (_, s) =>
+            SearchScreen(initialQuery: s.uri.queryParameters['q'] ?? ''),
+      ),
+      GoRoute(
+        path: '/lists/:name',
+        builder: (_, s) {
+          final name = ListNameLabel.fromSlug(s.pathParameters['name'] ?? '');
+          return name == null ? const HomeScreen() : ListScreen(name: name);
+        },
+      ),
       GoRoute(path: '/about', builder: (_, _) => const AboutScreen()),
       GoRoute(path: '/me/picks', builder: (_, _) => const MyPicksScreen()),
       GoRoute(

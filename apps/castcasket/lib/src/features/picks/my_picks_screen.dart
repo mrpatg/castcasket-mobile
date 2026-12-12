@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
-import '../auth/session.dart';
+import '../../widgets/site.dart';
 
 final myPicksProvider = FutureProvider.autoDispose<List<PickListSummary>>(
   (ref) => guardApi(ref.watch(apiProvider).myPicks),
@@ -18,35 +18,8 @@ class MyPicksScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(myPicksProvider);
-    final user = ref.watch(sessionProvider).value;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My picks'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search),
-            tooltip: 'Search',
-            onPressed: () => context.push('/search'),
-          ),
-          IconButton(
-            icon: const Icon(Icons.local_fire_department_outlined),
-            tooltip: 'Latest',
-            onPressed: () => context.push('/'),
-          ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.account_circle_outlined),
-            onSelected: (v) {
-              if (v == 'about') context.push('/about');
-              if (v == 'signout') ref.read(sessionProvider.notifier).signOut();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(enabled: false, child: Text(user?.email ?? '')),
-              const PopupMenuItem(value: 'about', child: Text('About')),
-              const PopupMenuItem(value: 'signout', child: Text('Sign out')),
-            ],
-          ),
-        ],
-      ),
+      appBar: const SiteAppBar(),
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(myPicksProvider),
@@ -66,17 +39,33 @@ class MyPicksScreen extends ConsumerWidget {
                   ],
                 )
               : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
                   children: [
-                    for (final l in lists)
-                      ListTile(
-                        leading: const Icon(Icons.format_list_numbered),
-                        title: Text(l.name),
-                        subtitle: Text(
-                          '${l.count} ${l.count == 1 ? 'person' : 'people'}',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.push('/picks/${l.id}'),
+                    const Text(
+                      'My picks',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final l in lists) ...[
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.format_list_numbered),
+                          title: Text(
+                            l.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: Text(
+                            '${l.count} ${l.count == 1 ? 'person' : 'people'}',
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/picks/${l.id}'),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                   ],
                 ),
         ),
