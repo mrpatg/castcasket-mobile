@@ -373,11 +373,15 @@ class ListTitle {
     required this.title,
     required this.path,
     this.year,
+    this.endYear,
     this.poster,
     this.castTotal = 0,
     this.alive = 0,
     this.dead = 0,
+    this.unknown = 0,
     this.percentDead,
+    this.latestDeath,
+    this.lastSurvivor,
   });
   factory ListTitle.fromJson(Json j) => ListTitle(
     kind: MediaKind.parse(j['kind']),
@@ -385,22 +389,51 @@ class ListTitle {
     title: asString(j['title']) ?? '',
     path: asString(j['path']) ?? '',
     year: asInt(j['year']),
+    endYear: asInt(j['endYear']),
     poster: asString(j['poster']),
     castTotal: asInt(j['castTotal']) ?? 0,
     alive: asInt(j['alive']) ?? 0,
     dead: asInt(j['dead']) ?? 0,
+    unknown: asInt(j['unknown']) ?? 0,
     percentDead: asInt(j['percentDead']),
+    latestDeath: j['latestDeath'] is Map
+        ? PersonRef.fromJson(j['latestDeath'] as Json)
+        : null,
+    lastSurvivor: j['lastSurvivor'] is Map
+        ? PersonRef.fromJson(j['lastSurvivor'] as Json)
+        : null,
   );
   final MediaKind kind;
   final int id;
   final String title;
   final String path;
   final int? year;
+
+  /// Last year a show aired; null for movies and shows still running.
+  final int? endYear;
   final String? poster;
   final int castTotal;
   final int alive;
   final int dead;
+  final int unknown;
   final int? percentDead;
+  final PersonRef? latestDeath;
+  final PersonRef? lastSurvivor;
+}
+
+/// A person mentioned by a list item (`latestDeath`, `lastSurvivor`).
+class PersonRef {
+  const PersonRef({required this.id, required this.name, this.died});
+  factory PersonRef.fromJson(Json j) => PersonRef(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    died: asString(j['died']),
+  );
+  final int id;
+  final String name;
+
+  /// ISO date (`2026-12-05`), when known.
+  final String? died;
 }
 
 class ListDeath {
@@ -408,24 +441,72 @@ class ListDeath {
     required this.id,
     required this.name,
     required this.died,
+    this.diedPrecision = 'day',
     this.age,
     this.photo,
-    this.latestTitle,
+    this.latest,
+    this.movieCredits = 0,
+    this.showCredits = 0,
   });
-  factory ListDeath.fromJson(Json j) => ListDeath(
-    id: asInt(j['id']) ?? 0,
-    name: asString(j['name']) ?? '',
-    died: asString(j['died']) ?? '',
-    age: asInt(j['age']),
-    photo: asString(j['photo']),
-    latestTitle: j['latest'] is Map ? asString(j['latest']['title']) : null,
-  );
+  factory ListDeath.fromJson(Json j) {
+    final credits = j['credits'] is Map ? j['credits'] as Json : const {};
+    return ListDeath(
+      id: asInt(j['id']) ?? 0,
+      name: asString(j['name']) ?? '',
+      died: asString(j['died']) ?? '',
+      diedPrecision: asString(j['diedPrecision']) ?? 'day',
+      age: asInt(j['age']),
+      photo: asString(j['photo']),
+      latest: j['latest'] is Map
+          ? DeathCredit.fromJson(j['latest'] as Json)
+          : null,
+      movieCredits: asInt(credits['movies']) ?? 0,
+      showCredits: asInt(credits['shows']) ?? 0,
+    );
+  }
   final int id;
   final String name;
+
+  /// ISO date; see [diedPrecision] (`day`, `month` or `year`).
   final String died;
+  final String diedPrecision;
   final int? age;
   final String? photo;
-  final String? latestTitle;
+
+  /// Their most recent movie or show.
+  final DeathCredit? latest;
+
+  /// How many movies and shows they are credited in, [latest] included.
+  final int movieCredits;
+  final int showCredits;
+
+  String? get latestTitle => latest?.title;
+}
+
+/// One credit of someone who died: the title and who they played.
+class DeathCredit {
+  const DeathCredit({
+    required this.title,
+    required this.path,
+    this.character,
+    this.kind = MediaKind.movie,
+    this.year,
+  });
+  factory DeathCredit.fromJson(Json j) => DeathCredit(
+    title: asString(j['title']) ?? '',
+    path: asString(j['path']) ?? '',
+    character: asString(j['character']),
+    kind: MediaKind.parse(j['kind']),
+    year: asInt(j['year']),
+  );
+  final String title;
+  final String path;
+  final String? character;
+  final MediaKind kind;
+  final int? year;
+
+  /// Id parsed from [path] (`/tv/62650-chicago-med` gives 62650).
+  int get id => int.tryParse(path.split('/').last.split('-').first) ?? 0;
 }
 
 /// Signed-in user (`AuthUser`).

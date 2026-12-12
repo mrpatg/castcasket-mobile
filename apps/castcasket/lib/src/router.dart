@@ -8,6 +8,8 @@ import 'features/account/account_screen.dart';
 import 'features/auth/session.dart';
 import 'features/browse/browse_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/lists/list_screen.dart';
+import 'features/lists/lists.dart';
 import 'features/person/person_screen.dart';
 import 'features/picks/my_picks_screen.dart';
 import 'features/picks/pick_list_screen.dart';
@@ -21,7 +23,7 @@ import 'shell/app_shell.dart';
 const tabRoots = ['/browse', '/search', '/', '/picks', '/account'];
 
 /// Detail pages, available under every tab so the bottom bar stays visible:
-/// /browse/movie/1, /search/person/2, /movie/1 (Home), ...
+/// /browse/movie/1, /search/person/2, /movie/1 (Home), /lists/most-gone ...
 List<RouteBase> _detailRoutes() => [
   GoRoute(
     path: 'movie/:id',
@@ -40,6 +42,13 @@ List<RouteBase> _detailRoutes() => [
   GoRoute(
     path: 'pick/:id',
     builder: (_, s) => PickListScreen(id: s.pathParameters['id'] ?? ''),
+  ),
+  GoRoute(
+    path: 'lists/:name',
+    builder: (_, s) {
+      final name = ListNameLabel.fromSlug(s.pathParameters['name'] ?? '');
+      return name == null ? const HomeScreen() : ListScreen(name: name);
+    },
   ),
   GoRoute(path: 'about', builder: (_, _) => const AboutScreen()),
 ];
@@ -74,7 +83,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
           _branch('/browse', (_) => const BrowseScreen()),
-          _branch('/search', (_) => const SearchScreen()),
+          _branch('/search', (s) {
+            final q = s.uri.queryParameters['q'] ?? '';
+            // Keyed on the query so /search?q=... from Home starts fresh.
+            return SearchScreen(key: ValueKey(q), initialQuery: q);
+          }),
           _branch('/', (_) => const HomeScreen()),
           _branch('/picks', (_) => const MyPicksScreen()),
           _branch(

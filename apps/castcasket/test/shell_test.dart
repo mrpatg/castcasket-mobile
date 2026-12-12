@@ -33,7 +33,12 @@ void main() {
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Make your picks'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.person_outline));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.person_outline),
+      ),
+    );
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

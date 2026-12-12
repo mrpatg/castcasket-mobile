@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../auth/login_screen.dart';
+import '../../widgets/site.dart';
 import '../auth/session.dart';
 
 /// Account tab: sign in / sign up when signed out, profile and settings when
@@ -23,7 +24,7 @@ class AccountScreen extends ConsumerWidget {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: const SiteAppBar(),
       body: ListView(
         children: [
           ListTile(

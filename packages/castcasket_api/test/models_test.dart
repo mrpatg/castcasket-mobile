@@ -71,6 +71,49 @@ void main() {
     expect(l.titles.single.title, 'B');
   });
 
+  test('ListTitle and ListDeath parse the card details', () {
+    final l = CuratedList.fromJson({
+      'items': [
+        {
+          'kind': 'tv',
+          'id': 62650,
+          'title': 'Chicago Med',
+          'path': '/tv/62650-chicago-med',
+          'year': 2015,
+          'endYear': null,
+          'alive': 92,
+          'dead': 1,
+          'unknown': 57,
+          'latestDeath': {'id': 9, 'name': 'M', 'died': '2026-12-05'},
+          'lastSurvivor': null,
+        },
+        {
+          'id': 9,
+          'name': 'M',
+          'died': '2026-12-05',
+          'diedPrecision': 'day',
+          'latest': {
+            'title': 'Chicago Med',
+            'path': '/tv/62650-chicago-med',
+            'character': 'Maggie',
+            'kind': 'tv',
+          },
+          'credits': {'movies': 1, 'shows': 5},
+        },
+      ],
+    });
+    final t = l.titles.single;
+    expect(t.unknown, 57);
+    expect(t.endYear, isNull);
+    expect(t.latestDeath?.died, '2026-12-05');
+    expect(t.lastSurvivor, isNull);
+    final d = l.deaths.single;
+    expect(d.latest?.id, 62650);
+    expect(d.latest?.kind, MediaKind.tv);
+    expect(d.latest?.character, 'Maggie');
+    expect((d.movieCredits, d.showCredits), (1, 5));
+  });
+
   test('AuthResult parses token and user', () {
     final r = AuthResult.fromJson({
       'token': 't0k',
