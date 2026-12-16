@@ -10,8 +10,11 @@ apps/castcasket/          The app: screens, routing, flavors (dev/prod)
 packages/app_core/        Reusable foundation, no CastCasket code:
                           config, HTTP client, auth tokens, theme, async UI
 packages/castcasket_api/  Pure-Dart typed client for the CastCasket API
-docs/                     SETUP (Linux + wireless adb), TEMPLATE, ROADMAP
+docs/                     SETUP (Linux + wireless adb), TEMPLATE, ROADMAP,
+                          API_CONTRACT (catching website API breaks)
+contract/                 What the app needs from the API (checked by CI)
 tool/adb-wireless.sh      Pair/connect to a phone over Wi-Fi
+tool/api-contract/        Checks an OpenAPI spec against contract/
 .github/workflows/ci.yml  Format, analyze, test, build dev+prod APKs
 ```
 

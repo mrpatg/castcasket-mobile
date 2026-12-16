@@ -97,4 +97,5 @@ sessions). `app_core` already stores the token and sends it.
   - `GET /api/v1/me/feed` (recent events across followed titles/people) so
     the app can show a timeline without many calls
   - a CI contract check: download `openapi.json` on each PR and fail if a path
-    the app uses disappears
+    the app uses disappears. The app side is done: see
+    [API_CONTRACT.md](API_CONTRACT.md); the website needs the workflow there.
