@@ -1,10 +1,8 @@
-import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/site.dart';
-import '../lists/lists.dart';
+import '../lists/list_screen.dart';
 
 /// Browse tab: every curated list, one tab each.
 class BrowseScreen extends StatelessWidget {
@@ -43,25 +41,12 @@ class BrowseScreen extends StatelessWidget {
   }
 }
 
-/// A scrollable curated list of cards, with pull to refresh.
-class CuratedListView extends ConsumerWidget {
+/// A curated list with filters and endless scroll, for a Browse tab.
+class CuratedListView extends StatelessWidget {
   const CuratedListView({super.key, required this.name});
 
   final ListName name;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(curatedListProvider(name));
-    return AsyncView(
-      value: value,
-      onRetry: () => ref.invalidate(curatedListProvider(name)),
-      data: (list) => RefreshIndicator(
-        onRefresh: () => ref.refresh(curatedListProvider(name).future),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: curatedListCards(list),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CuratedListBody(name: name);
 }

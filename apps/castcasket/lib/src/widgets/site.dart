@@ -420,7 +420,8 @@ class DeathCard extends StatelessWidget {
     final body = TextStyle(fontSize: 14, color: c.muted, height: 1.4);
     return Card(
       child: InkWell(
-        onTap: () => context.openDetail(routeFor(MediaKind.person, d.id)),
+        onTap: () =>
+            context.openDetail(d.path ?? routeFor(MediaKind.person, d.id)),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
