@@ -206,7 +206,7 @@ test('free-form objects are noted, not failed', () => {
 
 test('the app is compatible with the pinned website spec it was built against', () => {
   // contract/openapi.snapshot.json: publicSpec() from mrpatg/cast-casket.
-  // Refresh it with docs/website/dump-openapi.mjs when the app adopts a newer API.
+  // Refresh it with scripts/dump-openapi.mjs in the website repo when the app adopts a newer API.
   const snapshot = JSON.parse(
     readFileSync(new URL('../../contract/openapi.snapshot.json', import.meta.url), 'utf8'),
   );
