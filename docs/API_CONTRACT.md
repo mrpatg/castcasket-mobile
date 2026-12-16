@@ -32,6 +32,15 @@ fails CI when
 So when you add a field to a model, the test tells you to add it to the
 contract, and the website then starts protecting it.
 
+## The pinned spec
+
+[`contract/openapi.snapshot.json`](../contract/openapi.snapshot.json) is the
+website's spec the app was last built against (mrpatg/cast-casket `master`
+at a8a0cb2, Dec 14). CI checks the contract against it, so the app is always
+known to work with at least that version. When the app adopts newer API
+features, refresh it from the website repo with
+`node scripts/dump-openapi.mjs > openapi.snapshot.json` and copy it here.
+
 ## The checker
 
 `node tool/api-contract/check.mjs --spec <openapi.json or URL>` (Node 18+, no
@@ -57,9 +66,15 @@ whether the spec writes them as `/api/v1/search` or as `/search` under a
 
 ## Website setup (pre-merge check)
 
-Add this to the website repo, e.g. `.github/workflows/mobile-contract.yml`.
-It needs the PR's version of `openapi.json`; pick whichever way the website
-produces it.
+The website builds its spec in code (`publicSpec()` in `src/lib/openapi.ts`
+in mrpatg/cast-casket), so CI can check the PR's version without deploying
+or starting the site.
+
+1. Add `scripts/dump-openapi.mjs` to the website repo. It bundles
+   `src/lib/openapi.ts` with esbuild (already installed through Astro), stubs
+   the Worker-only imports, and prints the spec. The full file is in
+   [`docs/website/dump-openapi.mjs`](website/dump-openapi.mjs).
+2. Add `.github/workflows/mobile-contract.yml`:
 
 ```yaml
 name: Mobile app contract
@@ -68,21 +83,21 @@ jobs:
   mobile-contract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-
-      # Option A: the spec is a file in the repo, or a build step writes one.
-      #   - run: npm ci && npm run build:openapi   # writes ./openapi.json
-
-      # Option B: the Worker serves it; start it locally and download it.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
       - run: npm ci
-      - run: |
-          npx wrangler dev --port 8787 &
-          for i in $(seq 1 30); do curl -sf localhost:8787/openapi.json -o openapi.json && break; sleep 2; done
-
+      - run: node scripts/dump-openapi.mjs > openapi.json
       - uses: mrpatg/castcasket-mobile/.github/actions/api-contract@main
         with:
           spec: openapi.json
 ```
+
+Checked against the website's `master` at a8a0cb2 (PR 34, Dec 14): compatible,
+with one expected warning (`lastSurvivor` has no `died`, which is right for a
+survivor).
 
 Then make the check required: website repo → Settings → Branches (or Rules)
 → require status check **Mobile app contract / mobile-contract**.
@@ -105,8 +120,18 @@ against what has actually shipped.
 
 ## Daily watch
 
-[`api-watch.yml`](../.github/workflows/api-watch.yml) checks
-`https://castcasket.com/openapi.json` every day at 13:17 UTC, on PRs here that
-touch the contract or checker, and on demand. A failing daily run opens an
-issue labelled `api-contract` (or comments on the open one). This catches
-anything that skipped the website check, such as a hotfix deployed directly.
+[`api-watch.yml`](../.github/workflows/api-watch.yml) runs every day at
+13:17 UTC, on PRs here that touch the contract or checker, and on demand:
+
+- **Spec check** against `https://castcasket.com/openapi.json`, when the
+  deployed site serves it (skipped with a notice otherwise; the live build was
+  older than the repo and served none on Dec 16).
+- **Live probe** (`tool/api-contract/probe.mjs`): calls the real endpoints
+  with the sample requests in the contract (`probe`) and checks the actual
+  responses for the fields and types the app needs. This works whatever the
+  site publishes, and also catches cases where the code drifts from its own
+  spec.
+
+A failing daily run opens an issue labelled `api-contract` (or comments on
+the open one). This catches anything that skipped the website check, such as
+a hotfix deployed directly.

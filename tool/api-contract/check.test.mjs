@@ -203,3 +203,13 @@ test('free-form objects are noted, not failed', () => {
   assert.equal(r.ok, true);
   assert.ok(r.findings.some((f) => f.level === 'info' && /photo/.test(f.message)));
 });
+
+test('the app is compatible with the pinned website spec it was built against', () => {
+  // contract/openapi.snapshot.json: publicSpec() from mrpatg/cast-casket.
+  // Refresh it with docs/website/dump-openapi.mjs when the app adopts a newer API.
+  const snapshot = JSON.parse(
+    readFileSync(new URL('../../contract/openapi.snapshot.json', import.meta.url), 'utf8'),
+  );
+  const r = check(snapshot, contract);
+  assert.deepEqual(errors(r), []);
+});

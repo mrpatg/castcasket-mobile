@@ -364,12 +364,12 @@ export function check(spec, rawContract) {
 
 // ---------- reporting ----------
 
-function markdown(report, strict) {
+export function markdown(report, strict, heading = 'Mobile app API contract') {
   const failed = !report.ok || (strict && report.findings.some((f) => f.level === 'warning'));
   const lines = [];
-  lines.push(failed ? '## ❌ Mobile app API contract: breaking changes' : '## ✅ Mobile app API contract: compatible');
+  lines.push(failed ? `## ❌ ${heading}: breaking changes` : `## ✅ ${heading}: compatible`);
   lines.push('');
-  lines.push(`Spec version: \`${report.specVersion ?? 'unknown'}\` · contract v${report.contractVersion}`);
+  lines.push(report.source ?? `Spec version: \`${report.specVersion ?? 'unknown'}\` · contract v${report.contractVersion}`);
   if (report.brokenFeatures.length) lines.push(`\n**Would break in the app:** ${report.brokenFeatures.join(', ')}`);
   if (report.degradedFeatures.length) lines.push(`\n**Might look degraded:** ${report.degradedFeatures.join(', ')}`);
   const icon = { error: '❌', warning: '⚠️', info: 'ℹ️' };

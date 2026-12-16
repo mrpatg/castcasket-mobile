@@ -1,5 +1,5 @@
 {
-  "$comment": "What the CastCasket mobile app needs from the website API. Checked against the website's openapi.json by tool/api-contract/check.mjs. Field types: string, integer, number, boolean, object, array; join alternatives with | (\"string|integer\"). A trailing ? means the app copes if the field is missing (removing it is a warning, not a failure). Keep in sync with packages/castcasket_api: contract_sync_test.dart fails if the models read a field this file does not list, or the other way round.",
+  "$comment": "What the CastCasket mobile app needs from the website API. Checked against the website's openapi.json by tool/api-contract/check.mjs. Field types: string, integer, number, boolean, object, array; join alternatives with | (\"string|integer\"). A trailing ? means the app copes if the field is missing (removing it is a warning, not a failure). Keep in sync with packages/castcasket_api: contract_sync_test.dart fails if the models read a field this file does not list, or the other way round. \"probe\" is a real request tool/api-contract/probe.mjs sends to check live responses.",
   "contractVersion": 1,
   "api": "castcasket-v1",
   "operations": [
@@ -8,6 +8,7 @@
       "feature": "search",
       "method": "GET",
       "path": "/api/v1/search",
+      "probe": "/api/v1/search?q=godfather",
       "query": [
         "q",
         "page"
@@ -47,6 +48,7 @@
       "feature": "title",
       "method": "GET",
       "path": "/api/v1/movie/{id}",
+      "probe": "/api/v1/movie/238",
       "query": [
         "region"
       ],
@@ -59,6 +61,7 @@
       "feature": "title",
       "method": "GET",
       "path": "/api/v1/tv/{id}",
+      "probe": "/api/v1/tv/1399",
       "response": {
         "$use": "TitlePage"
       }
@@ -68,6 +71,7 @@
       "feature": "title",
       "method": "GET",
       "path": "/api/v1/tv/{id}/season/{season}",
+      "probe": "/api/v1/tv/1399/season/1",
       "response": {
         "$use": "TitlePage"
       }
@@ -77,6 +81,7 @@
       "feature": "person",
       "method": "GET",
       "path": "/api/v1/person/{id}",
+      "probe": "/api/v1/person/3084",
       "response": {
         "id": "integer",
         "name": "string",
@@ -134,6 +139,7 @@
       "$comment": "Lists of titles (items carry kind). Same endpoint as list-deaths; the app tells them apart by whether items have kind.",
       "method": "GET",
       "path": "/api/v1/lists/{name}",
+      "probe": "/api/v1/lists/most-gone?limit=5",
       "query": [
         "limit"
       ],
@@ -188,6 +194,7 @@
       "$comment": "Lists of people who died (items have no kind).",
       "method": "GET",
       "path": "/api/v1/lists/{name}",
+      "probe": "/api/v1/lists/recent-deaths?limit=5",
       "query": [
         "limit"
       ],

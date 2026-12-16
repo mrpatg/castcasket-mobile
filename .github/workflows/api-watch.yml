@@ -1,16 +1,22 @@
 name: API watch
 
-# Checks the live website API against what the app needs
+# Checks the live website against what the app needs
 # (contract/api-contract.json). Runs daily, when the contract or checker
 # changes, and on demand. A failing scheduled run opens (or updates) an issue.
+#
+# Two checks:
+# - spec: compares the site's openapi.json with the contract, when the
+#   deployed site serves one (skipped with a notice otherwise);
+# - probe: calls the real endpoints with sample requests and checks the
+#   responses, so it works whatever the site publishes.
 on:
   schedule:
     - cron: '17 13 * * *'
   workflow_dispatch:
     inputs:
-      spec:
-        description: OpenAPI URL to check
-        default: https://castcasket.com/openapi.json
+      base:
+        description: Site to check
+        default: https://castcasket.com
   pull_request:
     paths:
       - contract/**
@@ -22,25 +28,45 @@ permissions:
   contents: read
   issues: write
 
+env:
+  BASE: ${{ inputs.base || 'https://castcasket.com' }}
+
 jobs:
   live:
     name: Live API vs app contract
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - id: check
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Download openapi.json
+        id: spec
+        run: |
+          if curl -sSf -H 'accept: application/json' "$BASE/openapi.json" -o "$RUNNER_TEMP/openapi.json"; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=No OpenAPI spec::$BASE/openapi.json is not served (the deployed site may be older than the website repo). Spec check skipped; the live probe still runs."
+          fi
+      - name: Spec check
+        id: check
+        if: steps.spec.outputs.found == 'true'
         uses: ./.github/actions/api-contract
         with:
-          spec: ${{ inputs.spec || 'https://castcasket.com/openapi.json' }}
+          spec: ${{ runner.temp }}/openapi.json
+      - name: Live probe
+        id: probe
+        if: success() || failure()
+        run: node tool/api-contract/probe.mjs --base "$BASE"
       - name: Open or update an issue
         if: failure() && github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-          BROKEN: ${{ steps.check.outputs.broken-features }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Live API breaks the app contract"
-          body=$(printf 'The daily API watch found breaking changes on castcasket.com.\n\nFeatures affected: %s\n\nDetails: %s\n' "${BROKEN:-unknown}" "$RUN_URL")
+          body=$(printf 'The daily API watch found changes on %s that break the app.\n\nDetails: %s\n' "$BASE" "$RUN_URL")
           num=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=api-contract&per_page=100" --jq '.[0].number // empty')
           if [ -n "$num" ]; then
             gh api "repos/${GITHUB_REPOSITORY}/issues/$num/comments" -f body="$body" > /dev/null
