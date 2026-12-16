@@ -1,0 +1,40 @@
+name: CastCasket mobile API contract
+description: >
+  Fails when an OpenAPI spec would break the CastCasket mobile app. Checks the
+  spec against contract/api-contract.json from the castcasket-mobile repo.
+inputs:
+  spec:
+    description: Path or URL of the OpenAPI JSON to check.
+    required: true
+  strict:
+    description: Treat warnings (removed optional fields, new enum values) as failures.
+    required: false
+    default: 'false'
+outputs:
+  broken-features:
+    description: Comma-separated app features this spec would break (empty when compatible).
+    value: ${{ steps.check.outputs.broken-features }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '22'
+    - id: check
+      shell: bash
+      env:
+        SPEC: ${{ inputs.spec }}
+        STRICT: ${{ inputs.strict }}
+        TOOL: ${{ github.action_path }}/../../../tool/api-contract/check.mjs
+      run: |
+        set +e
+        args=(--spec "$SPEC" --json)
+        if [ "$STRICT" = "true" ]; then args+=(--strict); fi
+        node "$TOOL" "${args[@]}" > "$RUNNER_TEMP/api-contract.json"
+        code=$?
+        set -e
+        if [ "$code" -eq 2 ]; then cat "$RUNNER_TEMP/api-contract.json"; exit 2; fi
+        broken=$(node -e 'const r=require(process.argv[1]);console.log(r.brokenFeatures.join(","))' "$RUNNER_TEMP/api-contract.json")
+        echo "broken-features=$broken" >> "$GITHUB_OUTPUT"
+        node -e 'const r=require(process.argv[1]);for(const f of r.findings){const l=f.level==="error"?"error":f.level==="warning"?"warning":"notice";console.log(`::${l} title=Mobile API contract (${f.feature})::${f.endpoint}: ${f.message}`)}' "$RUNNER_TEMP/api-contract.json"
+        exit $code

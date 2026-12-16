@@ -1,0 +1,29 @@
+{
+  "kind": "movie",
+  "id": 238,
+  "title": "The Godfather",
+  "path": "/movie/238-the-godfather",
+  "released": "1972-03-14",
+  "summary": "Released in 1972 · 175 min · 58 cast members",
+  "stats": {
+    "total": 58,
+    "alive": 9,
+    "dead": 45,
+    "unknown": 4,
+    "percentDead": 83,
+    "verdict": "Mostly gone",
+    "tone": "dead"
+  },
+  "cast": [
+    {
+      "id": 3084,
+      "name": "Marlon Brando",
+      "character": "Don Vito Corleone",
+      "status": "dead",
+      "born": "1924-04-03",
+      "died": "2004-07-01",
+      "age": 80
+    }
+  ],
+  "…": "trimmed; numbers are illustrative"
+}
