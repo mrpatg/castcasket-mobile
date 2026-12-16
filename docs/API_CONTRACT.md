@@ -64,51 +64,34 @@ whether the spec writes them as `/api/v1/search` or as `/search` under a
 2 = could not read the input. `--strict` turns warnings into failures and
 `--json` prints a machine-readable report including `brokenFeatures`.
 
-## Website setup (pre-merge check)
+## Website pre-merge check
 
-The website builds its spec in code (`publicSpec()` in `src/lib/openapi.ts`
-in mrpatg/cast-casket), so CI can check the PR's version without deploying
-or starting the site.
+Set up in mrpatg/cast-casket PR 36. The website builds its spec in code
+(`publicSpec()` in `src/lib/openapi.ts`), so CI checks the PR's version
+without deploying or starting the site:
 
-1. Add `scripts/dump-openapi.mjs` to the website repo. It bundles
-   `src/lib/openapi.ts` with esbuild (already installed through Astro), stubs
-   the Worker-only imports, and prints the spec. The full file is in
-   [`docs/website/dump-openapi.mjs`](website/dump-openapi.mjs).
-2. Add `.github/workflows/mobile-contract.yml`:
-
-```yaml
-name: Mobile app contract
-on: pull_request
-jobs:
-  mobile-contract:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: node scripts/dump-openapi.mjs > openapi.json
-      - uses: mrpatg/castcasket-mobile/.github/actions/api-contract@main
-        with:
-          spec: openapi.json
+```
+node scripts/dump-openapi.mjs > openapi.json
+node scripts/mobile-contract/check.mjs --spec openapi.json --contract scripts/mobile-contract/api-contract.json
 ```
 
-Checked against the website's `master` at a8a0cb2 (PR 34, Dec 14): compatible,
-with one expected warning (`lastSurvivor` has no `died`, which is right for a
-survivor).
+`scripts/mobile-contract/` in the website repo is a **copy** of
+`contract/api-contract.json` and `tool/api-contract/check.mjs`. The website
+repo is public, and GitHub only shares a private repo's actions with other
+private repos, so it can't use `.github/actions/api-contract` from here.
+(That action still works for any private repo.)
 
-Then make the check required: website repo → Settings → Branches (or Rules)
-→ require status check **Mobile app contract / mobile-contract**.
+Keeping the copy current:
 
-Because castcasket-mobile is private, allow the website repo to use its
-action once: castcasket-mobile → Settings → Actions → General → Access →
-"Accessible from repositories owned by the user 'mrpatg'".
+- The **Website's copy of the contract is current** job (`api-watch.yml`)
+  compares the website's `master` with this repo on every contract change,
+  daily and on demand, and fails when they differ.
+- To sync: `tool/api-contract/sync-website.sh ../cast-casket`, then commit
+  and open a PR on the website. That PR's own check then tells you whether
+  the site already gives the app what the new contract asks for.
 
-Pinning `@main` means the website always checks against what the app on
-`main` needs. Pin to a release tag instead if you want the website to check
-against what has actually shipped.
+So the order for an app change that needs new API fields is: add them on the
+website, update the app here, then sync the copy.
 
 ## When a breaking change is intentional
 
@@ -116,7 +99,8 @@ against what has actually shipped.
    versions that use it are gone.
 2. Truly breaking changes go to `/api/v2` (see ROADMAP API notes).
 3. If the app is being changed at the same time, merge the app PR (with its
-   contract update) first; the website check then passes.
+   contract update) and sync the website's copy first; the website check
+   then passes.
 
 ## Daily watch
 

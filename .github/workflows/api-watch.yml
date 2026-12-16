@@ -23,6 +23,11 @@ on:
       - tool/api-contract/**
       - .github/actions/api-contract/**
       - .github/workflows/api-watch.yml
+  push:
+    branches: [main]
+    paths:
+      - contract/**
+      - tool/api-contract/**
 
 permissions:
   contents: read
@@ -32,6 +37,30 @@ env:
   BASE: ${{ inputs.base || 'https://castcasket.com' }}
 
 jobs:
+  website-copy:
+    # The website (public repo) can't use this private repo's action, so it
+    # runs a copy of the contract and checker (scripts/mobile-contract in
+    # mrpatg/cast-casket). Fails when that copy is behind this repo.
+    name: Website's copy of the contract is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare with the website repo
+        run: |
+          base=https://raw.githubusercontent.com/mrpatg/cast-casket/master/scripts/mobile-contract
+          stale=0
+          for pair in contract/api-contract.json:api-contract.json tool/api-contract/check.mjs:check.mjs; do
+            local_file=${pair%%:*}; remote_file=${pair##*:}
+            if ! curl -sSf "$base/$remote_file" -o "$RUNNER_TEMP/$remote_file"; then
+              echo "::error title=Website copy missing::$remote_file is not on the website's master branch yet."
+              stale=1
+            elif ! diff -q "$local_file" "$RUNNER_TEMP/$remote_file" > /dev/null; then
+              echo "::error title=Website copy out of date::$remote_file differs from $local_file. Run tool/api-contract/sync-website.sh <cast-casket checkout> and merge that PR on the website."
+              stale=1
+            fi
+          done
+          exit $stale
+
   live:
     name: Live API vs app contract
     runs-on: ubuntu-latest
