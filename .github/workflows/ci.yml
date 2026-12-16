@@ -35,6 +35,8 @@ jobs:
       - name: Test app
         working-directory: apps/castcasket
         run: flutter test
+      - name: Test API contract checker
+        run: node --test 'tool/api-contract/*.test.mjs'
 
   build-android:
     name: Build APK (${{ matrix.flavor }})

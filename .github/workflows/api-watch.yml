@@ -1,0 +1,49 @@
+name: API watch
+
+# Checks the live website API against what the app needs
+# (contract/api-contract.json). Runs daily, when the contract or checker
+# changes, and on demand. A failing scheduled run opens (or updates) an issue.
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+    inputs:
+      spec:
+        description: OpenAPI URL to check
+        default: https://castcasket.com/openapi.json
+  pull_request:
+    paths:
+      - contract/**
+      - tool/api-contract/**
+      - .github/actions/api-contract/**
+      - .github/workflows/api-watch.yml
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  live:
+    name: Live API vs app contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        uses: ./.github/actions/api-contract
+        with:
+          spec: ${{ inputs.spec || 'https://castcasket.com/openapi.json' }}
+      - name: Open or update an issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BROKEN: ${{ steps.check.outputs.broken-features }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Live API breaks the app contract"
+          body=$(printf 'The daily API watch found breaking changes on castcasket.com.\n\nFeatures affected: %s\n\nDetails: %s\n' "${BROKEN:-unknown}" "$RUN_URL")
+          num=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=api-contract&per_page=100" --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/$num/comments" -f body="$body" > /dev/null
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="$title" -f body="$body" -f 'labels[]=api-contract' > /dev/null
+          fi
