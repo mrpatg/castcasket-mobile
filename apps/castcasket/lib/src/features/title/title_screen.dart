@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../widgets/common.dart';
+import '../../widgets/report_mistake.dart';
 
 final _titleProvider = FutureProvider.autoDispose
     .family<TitlePage, (MediaKind, int)>((ref, key) {
@@ -24,7 +25,17 @@ class TitleScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(_titleProvider((kind, id)));
     return Scaffold(
-      appBar: AppBar(title: Text(value.value?.title ?? '')),
+      appBar: AppBar(
+        title: Text(value.value?.title ?? ''),
+        actions: [
+          if (value.value case final t?)
+            ReportMenu(
+              kind: kind == MediaKind.tv ? ReportKind.tv : ReportKind.movie,
+              id: t.id,
+              name: t.title,
+            ),
+        ],
+      ),
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(_titleProvider((kind, id))),

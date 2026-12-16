@@ -290,10 +290,16 @@ class PillChip extends StatelessWidget {
 
 /// "Recently lost a cast member ........ See all"
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.onSeeAll});
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.onSeeAll,
+    this.seeAllLabel = 'See all',
+  });
 
   final String title;
   final VoidCallback? onSeeAll;
+  final String seeAllLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -321,7 +327,7 @@ class SectionHeader extends StatelessWidget {
                 ),
                 foregroundColor: c.primary,
               ),
-              child: const Text('See all'),
+              child: Text(seeAllLabel),
             ),
         ],
       ),
@@ -420,7 +426,8 @@ class DeathCard extends StatelessWidget {
     final body = TextStyle(fontSize: 14, color: c.muted, height: 1.4);
     return Card(
       child: InkWell(
-        onTap: () => context.openDetail(routeFor(MediaKind.person, d.id)),
+        onTap: () =>
+            context.openDetail(d.path ?? routeFor(MediaKind.person, d.id)),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

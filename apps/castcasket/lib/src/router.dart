@@ -7,6 +7,7 @@ import 'features/about/about_screen.dart';
 import 'features/account/account_screen.dart';
 import 'features/auth/session.dart';
 import 'features/browse/browse_screen.dart';
+import 'features/collections/collections.dart';
 import 'features/home/home_screen.dart';
 import 'features/lists/list_screen.dart';
 import 'features/lists/lists.dart';
@@ -49,6 +50,17 @@ List<RouteBase> _detailRoutes() => [
       final name = ListNameLabel.fromSlug(s.pathParameters['name'] ?? '');
       return name == null ? const HomeScreen() : ListScreen(name: name);
     },
+  ),
+  GoRoute(
+    path: 'collections',
+    builder: (_, _) => const CollectionsScreen(),
+    routes: [
+      GoRoute(
+        path: ':slug',
+        builder: (_, s) =>
+            CollectionScreen(slug: s.pathParameters['slug'] ?? ''),
+      ),
+    ],
   ),
   GoRoute(path: 'about', builder: (_, _) => const AboutScreen()),
 ];

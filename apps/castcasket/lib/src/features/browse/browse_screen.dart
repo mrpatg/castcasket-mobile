@@ -1,12 +1,11 @@
-import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/site.dart';
-import '../lists/lists.dart';
+import '../collections/collections.dart';
+import '../lists/list_screen.dart';
 
-/// Browse tab: every curated list, one tab each.
+/// Browse tab: every curated list, one tab each, then collections.
 class BrowseScreen extends StatelessWidget {
   const BrowseScreen({super.key});
 
@@ -21,7 +20,7 @@ class BrowseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: _tabs.length,
+      length: _tabs.length + 1,
       child: Scaffold(
         appBar: const SiteAppBar(),
         body: Column(
@@ -29,11 +28,17 @@ class BrowseScreen extends StatelessWidget {
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              tabs: [for (final t in _tabs) Tab(text: t.$2)],
+              tabs: [
+                for (final t in _tabs) Tab(text: t.$2),
+                const Tab(text: 'Collections'),
+              ],
             ),
             Expanded(
               child: TabBarView(
-                children: [for (final t in _tabs) CuratedListView(name: t.$1)],
+                children: [
+                  for (final t in _tabs) CuratedListView(name: t.$1),
+                  const CollectionsBody(),
+                ],
               ),
             ),
           ],
@@ -43,25 +48,12 @@ class BrowseScreen extends StatelessWidget {
   }
 }
 
-/// A scrollable curated list of cards, with pull to refresh.
-class CuratedListView extends ConsumerWidget {
+/// A curated list with filters and endless scroll, for a Browse tab.
+class CuratedListView extends StatelessWidget {
   const CuratedListView({super.key, required this.name});
 
   final ListName name;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final value = ref.watch(curatedListProvider(name));
-    return AsyncView(
-      value: value,
-      onRetry: () => ref.invalidate(curatedListProvider(name)),
-      data: (list) => RefreshIndicator(
-        onRefresh: () => ref.refresh(curatedListProvider(name).future),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: curatedListCards(list),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CuratedListBody(name: name);
 }
