@@ -79,6 +79,12 @@ Checked against the website's `master` at a8a0cb2 (PR 34, Dec 14): compatible,
 with one expected warning, shown for lists and collection titles
 (`lastSurvivor` has no `died`, which is right for a survivor).
 
+`scripts/mobile-contract/` in the website repo is a **copy** of
+`contract/api-contract.json` and `tool/api-contract/check.mjs`. The website
+repo is public, and GitHub only shares a private repo's actions with other
+private repos, so it can't use `.github/actions/api-contract` from here.
+(That action still works for any private repo.)
+
 Keeping the copy current:
 
 - The **Website's copy of the contract is current** job (`api-watch.yml`)
