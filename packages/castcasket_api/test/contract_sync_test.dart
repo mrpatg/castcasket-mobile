@@ -19,6 +19,14 @@ final Map<String, void Function(Json)> parsers = {
   'person': PersonPage.fromJson,
   'list-titles': CuratedList.fromJson,
   'list-deaths': CuratedList.fromJson,
+  'person-credits': PersonCredits.fromJson,
+  'genres': (j) => (j['items'] as List)
+      .whereType<Map<String, dynamic>>()
+      .map(Genre.fromJson)
+      .toList(),
+  'collections': CollectionPage.fromJson,
+  'collection': Collection.fromJson,
+  'report': ReportResult.fromJson,
   'me-picks': (j) => (j['items'] as List)
       .whereType<Map<String, dynamic>>()
       .map(PickListSummary.fromJson)

@@ -8,6 +8,7 @@ import '../../router.dart';
 import '../../theme.dart';
 import '../../widgets/site.dart';
 import '../auth/session.dart';
+import '../collections/collections.dart';
 import '../lists/lists.dart';
 import '../picks/my_picks_screen.dart';
 
@@ -28,6 +29,7 @@ class HomeScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           if (user != null) ref.invalidate(myPicksProvider);
+          ref.invalidate(featuredCollectionsProvider);
           await Future.wait([
             ref.refresh(curatedListProvider(ListName.recentLosses).future),
             ref.refresh(curatedListProvider(ListName.recentDeaths).future),
@@ -49,6 +51,8 @@ class HomeScreen extends ConsumerWidget {
               ),
               const _PicksStrip(),
             ],
+            // Pinned above the lists while live, as on the site.
+            const FeaturedCollections(),
             _Section(name: ListName.recentLosses, limit: _preview),
             _Section(name: ListName.recentDeaths, limit: _preview),
             const SizedBox(height: 28),

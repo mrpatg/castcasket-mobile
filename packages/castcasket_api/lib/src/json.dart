@@ -8,3 +8,4 @@ List<T> asList<T>(Object? v, T Function(Json) f) =>
     v is List ? v.whereType<Map<String, dynamic>>().map(f).toList() : <T>[];
 List<String> asStrings(Object? v) =>
     v is List ? v.whereType<String>().toList() : const [];
+bool asBool(Object? v) => v == true;

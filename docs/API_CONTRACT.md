@@ -96,8 +96,8 @@ jobs:
 ```
 
 Checked against the website's `master` at a8a0cb2 (PR 34, Dec 14): compatible,
-with one expected warning (`lastSurvivor` has no `died`, which is right for a
-survivor).
+with one expected warning, shown for lists and collection titles
+(`lastSurvivor` has no `died`, which is right for a survivor).
 
 Then make the check required: website repo → Settings → Branches (or Rules)
 → require status check **Mobile app contract / mobile-contract**.

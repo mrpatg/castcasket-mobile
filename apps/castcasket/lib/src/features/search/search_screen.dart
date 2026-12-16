@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:app_core/app_core.dart';
 import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,14 +8,9 @@ import '../../providers.dart';
 import '../../router.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
-
-final _searchProvider = FutureProvider.autoDispose.family<SearchPage?, String>((
-  ref,
-  q,
-) async {
-  if (q.trim().length < 2) return null;
-  return guardApi(() => ref.watch(apiProvider).search(q.trim()));
-});
+import '../../widgets/filter_bar.dart';
+import '../../widgets/paged.dart';
+import '../../widgets/site.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key, this.initialQuery = ''});
@@ -30,29 +24,59 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   late final _text = TextEditingController(text: widget.initialQuery);
-  late String _query = widget.initialQuery;
+  late String _query = widget.initialQuery.trim();
+  TitleFilters _filters = TitleFilters.none;
   Timer? _debounce;
+
+  // Search pages come from `nextPage`: a filtered search reads several
+  // TMDB pages per call. "Show more" (not endless scroll) keeps filtered
+  // searches from burning through the 120 lookups a minute limit.
+  late final _loader = PagedLoader<SearchResult, SearchPage>((page) async {
+    final r = await guardApi(
+      () => ref.read(apiProvider).search(_query, page: page, filters: _filters),
+    );
+    final next = r.nextPage ?? (r.page < r.totalPages ? r.page + 1 : null);
+    return (items: r.results, next: r.hasMore ? next : null, meta: r);
+  });
+
+  bool get _ready => _query.length >= 2;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_ready) _loader.refresh();
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
     _text.dispose();
+    _loader.dispose();
     super.dispose();
+  }
+
+  void _search(String v) {
+    final q = v.trim();
+    if (q == _query) return;
+    setState(() => _query = q);
+    if (_ready) _loader.refresh();
   }
 
   void _onChanged(String v) {
     // Debounce: the API allows 120 lookups per minute per IP.
     _debounce?.cancel();
-    _debounce = Timer(
-      const Duration(milliseconds: 400),
-      () => setState(() => _query = v),
-    );
+    _debounce = Timer(const Duration(milliseconds: 400), () => _search(v));
+  }
+
+  void _setFilters(TitleFilters f) {
+    if (f == _filters) return;
+    setState(() => _filters = f);
+    if (_ready) _loader.refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = SiteColors.of(context);
-    final value = ref.watch(_searchProvider(_query));
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -63,7 +87,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             autofocus: false,
             textInputAction: TextInputAction.search,
             onChanged: _onChanged,
-            onSubmitted: (v) => setState(() => _query = v),
+            onSubmitted: (v) {
+              _debounce?.cancel();
+              _search(v);
+            },
             decoration: InputDecoration(
               hintText: 'Search movies and TV shows',
               prefixIcon: Icon(Icons.search, size: 20, color: c.muted),
@@ -86,44 +113,74 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         ),
       ),
-      body: AsyncView(
-        value: value,
-        onRetry: () => ref.invalidate(_searchProvider(_query)),
-        data: (page) {
-          if (page == null) {
-            return _Message('Type at least 2 letters.', color: c.muted);
-          }
-          if (page.results.isEmpty && page.people.isEmpty) {
-            return _Message('No matches.', color: c.muted);
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
-            children: [
-              Text(
-                'Results for “${page.query.isEmpty ? _query : page.query}”',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              if (page.people.isNotEmpty) ...[
-                const _Heading('People'),
-                for (final p in page.people) ...[
-                  _PersonCard(person: p),
-                  const SizedBox(height: 8),
-                ],
-              ],
-              if (page.results.isNotEmpty) ...[
-                const _Heading('Movies and shows'),
-                for (final r in page.results) ...[
-                  _ResultCard(result: r),
-                  const SizedBox(height: 10),
-                ],
-              ],
-            ],
-          );
-        },
-      ),
+      body: !_ready
+          ? _Message('Type at least 2 letters.', color: c.muted)
+          : ListenableBuilder(
+              listenable: _loader,
+              builder: (context, _) {
+                final first = _loader.first;
+                final people = first?.people ?? const <PersonResult>[];
+                // Older servers send no genre counts or filters.
+                final supportsFilters =
+                    first != null &&
+                    (first.genres.isNotEmpty || !_filters.isEmpty);
+                return PagedListView<SearchResult, SearchPage>(
+                  loader: _loader,
+                  endless: false,
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                  itemBuilder: (_, r) => _ResultCard(result: r),
+                  header: [
+                    if (first != null) ...[
+                      Text(
+                        'Results for “${first.query.isEmpty ? _query : first.query}”',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (supportsFilters) ...[
+                        const SizedBox(height: 12),
+                        FilterBar(
+                          filters: _filters,
+                          genres: first.genres,
+                          onChanged: _setFilters,
+                          padding: EdgeInsets.zero,
+                        ),
+                      ],
+                    ],
+                    if (people.isNotEmpty) ...[
+                      const _Heading('People'),
+                      for (final p in people) ...[
+                        _PersonCard(person: p),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
+                    if (_loader.items.isNotEmpty)
+                      const _Heading('Movies and shows'),
+                  ],
+                  empty: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Column(
+                      children: [
+                        Text(
+                          _filters.isEmpty
+                              ? (people.isEmpty
+                                    ? 'No matches.'
+                                    : 'No movies or shows match.')
+                              : 'No movies or shows match these filters.',
+                          style: TextStyle(color: c.muted, fontSize: 15),
+                        ),
+                        if (!_filters.isEmpty)
+                          TextButton(
+                            onPressed: () => _setFilters(TitleFilters.none),
+                            child: const Text('Clear filters'),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }
@@ -266,6 +323,16 @@ class _ResultCard extends StatelessWidget {
                         ],
                       ],
                     ),
+                    if (r.tally case final t?) ...[
+                      const SizedBox(height: 8),
+                      CastBar(alive: t.alive, dead: t.dead, unknown: t.unknown),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${t.percentDead == null ? '' : '${t.percentDead}% gone · '}'
+                        '${t.alive} alive, ${t.dead} dead',
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                    ],
                     if (r.overview.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
