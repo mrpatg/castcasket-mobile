@@ -16,6 +16,18 @@ Each phase ends with something installable.
 
 Uses only public endpoints, no account needed.
 
+Website API additions (site PRs 24-34, 47 operations), done:
+
+- [x] Lists: endless scroll (`page`, `hasMore`) and filters (movie/TV, genre
+      from the response's `genres` counts, years, share of cast dead)
+- [x] Search: `nextPage` paging behind Show more, same filters, cast bar
+      from `tally`
+- [x] Person: full filmography (`/person/{id}/credits`) with genre chips,
+      filters and sort
+- [x] Collections (`/collections`, `/collections/{slug}`): featured on Home,
+      a Collections tab in Browse with live and archive
+- [x] Report a mistake (`POST /reports`) from person, movie and show screens
+
 - **Home**: `GET /lists/{name}` tabs: recent deaths, recent losses, most gone,
   last one standing, still here. Pull to refresh.
 - **Search**: `GET /search` with paging (`page`), people via `/people/search`.

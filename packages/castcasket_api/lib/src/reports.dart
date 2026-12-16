@@ -5,7 +5,7 @@ enum ReportKind { person, movie, tv }
 
 /// What is wrong.
 enum ReportProblem {
-  status('Alive or dead is wrong'),
+  status('Someone is wrongly shown alive or dead'),
   dates('Dates are wrong'),
   photo('Wrong photo'),
   links('Broken or wrong links'),

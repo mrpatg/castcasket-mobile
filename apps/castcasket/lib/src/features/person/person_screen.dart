@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/filter_bar.dart';
 import '../../widgets/paged.dart';
+import '../../widgets/report_mistake.dart';
 
 final _personProvider = FutureProvider.autoDispose.family<PersonPage, int>(
   (ref, id) => guardApi(() => ref.watch(apiProvider).person(id)),
@@ -23,7 +24,13 @@ class PersonScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(_personProvider(id));
     return Scaffold(
-      appBar: AppBar(title: Text(value.value?.name ?? '')),
+      appBar: AppBar(
+        title: Text(value.value?.name ?? ''),
+        actions: [
+          if (value.value case final p?)
+            ReportMenu(kind: ReportKind.person, id: p.id, name: p.name),
+        ],
+      ),
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(_personProvider(id)),
