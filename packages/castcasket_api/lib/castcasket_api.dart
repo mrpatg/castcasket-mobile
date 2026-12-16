@@ -6,4 +6,7 @@
 library;
 
 export 'src/castcasket_api.dart';
+export 'src/collections.dart';
+export 'src/filters.dart';
 export 'src/models.dart';
+export 'src/reports.dart';

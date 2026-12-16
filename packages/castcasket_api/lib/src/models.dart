@@ -1,3 +1,4 @@
+import 'filters.dart';
 import 'json.dart';
 
 export 'json.dart' show Json;
@@ -53,6 +54,8 @@ class SearchResult {
     this.overview = '',
     this.poster,
     required this.path,
+    this.genres = const [],
+    this.tally,
   });
   factory SearchResult.fromJson(Json j) => SearchResult(
     kind: MediaKind.parse(j['kind']),
@@ -62,6 +65,10 @@ class SearchResult {
     overview: asString(j['overview']) ?? '',
     poster: asString(j['poster']),
     path: asString(j['path']) ?? '',
+    genres: asStrings(j['genres']),
+    tally: j['tally'] is Map<String, dynamic>
+        ? SearchTally.fromJson(j['tally'] as Json)
+        : null,
   );
   final MediaKind kind;
   final int id;
@@ -70,6 +77,35 @@ class SearchResult {
   final String overview;
   final String? poster;
   final String path;
+
+  /// Genre slugs.
+  final List<String> genres;
+
+  /// The saved cast tally when the title was looked up before; else null.
+  final SearchTally? tally;
+}
+
+/// Saved cast counts of a search result.
+class SearchTally {
+  const SearchTally({
+    this.castTotal = 0,
+    this.alive = 0,
+    this.dead = 0,
+    this.unknown = 0,
+    this.percentDead,
+  });
+  factory SearchTally.fromJson(Json j) => SearchTally(
+    castTotal: asInt(j['castTotal']) ?? 0,
+    alive: asInt(j['alive']) ?? 0,
+    dead: asInt(j['dead']) ?? 0,
+    unknown: asInt(j['unknown']) ?? 0,
+    percentDead: asInt(j['percentDead']),
+  );
+  final int castTotal;
+  final int alive;
+  final int dead;
+  final int unknown;
+  final int? percentDead;
 }
 
 class PersonResult {
@@ -102,6 +138,11 @@ class SearchPage {
     required this.totalResults,
     required this.results,
     required this.people,
+    this.nextPage,
+    this.hasMore = false,
+    this.hidden = 0,
+    this.filters = TitleFilters.none,
+    this.genres = const [],
   });
   factory SearchPage.fromJson(Json j) => SearchPage(
     query: asString(j['query']) ?? '',
@@ -110,6 +151,13 @@ class SearchPage {
     totalResults: asInt(j['totalResults']) ?? 0,
     results: asList(j['results'], SearchResult.fromJson),
     people: asList(j['people'], PersonResult.fromJson),
+    nextPage: asInt(j['nextPage']),
+    hasMore: asBool(j['hasMore']),
+    hidden: asInt(j['hidden']) ?? 0,
+    filters: j['filters'] is Map<String, dynamic>
+        ? TitleFilters.fromJson(j['filters'] as Json)
+        : TitleFilters.none,
+    genres: asList(j['genres'], GenreCount.fromJson),
   );
   final String query;
   final int page;
@@ -117,6 +165,18 @@ class SearchPage {
   final int totalResults;
   final List<SearchResult> results;
   final List<PersonResult> people;
+
+  /// The TMDB page to ask for next; null at the end. A filtered search may
+  /// read several pages at once, so this is not always `page + 1`.
+  final int? nextPage;
+  final bool hasMore;
+
+  /// Movies and shows read but left out by the filters.
+  final int hidden;
+  final TitleFilters filters;
+
+  /// Genres among what was read, for the genre picker.
+  final List<GenreCount> genres;
 }
 
 class CastStats {
@@ -259,6 +319,7 @@ class PersonCredit {
     this.character = '',
     this.poster,
     required this.path,
+    this.genres = const [],
   });
   factory PersonCredit.fromJson(Json j) => PersonCredit(
     kind: MediaKind.parse(j['kind']),
@@ -268,6 +329,7 @@ class PersonCredit {
     character: asString(j['character']) ?? '',
     poster: asString(j['poster']),
     path: asString(j['path']) ?? '',
+    genres: asStrings(j['genres']),
   );
   final MediaKind kind;
   final int id;
@@ -276,6 +338,43 @@ class PersonCredit {
   final String character;
   final String? poster;
   final String path;
+
+  /// Genre slugs.
+  final List<String> genres;
+}
+
+/// A person's whole filmography, filtered and paged
+/// (`GET /person/{id}/credits`).
+class PersonCredits {
+  const PersonCredits({
+    required this.id,
+    this.name = '',
+    this.sort = CreditSort.popular,
+    this.filters = TitleFilters.none,
+    this.genres = const [],
+    this.items = const [],
+    this.paging = const PageInfo(),
+  });
+  factory PersonCredits.fromJson(Json j) => PersonCredits(
+    id: asInt(j['id']) ?? 0,
+    name: asString(j['name']) ?? '',
+    sort: CreditSort.parse(j['sort']),
+    filters: j['filters'] is Map<String, dynamic>
+        ? TitleFilters.fromJson(j['filters'] as Json)
+        : TitleFilters.none,
+    genres: asList(j['genres'], GenreCount.fromJson),
+    items: asList(j['items'], PersonCredit.fromJson),
+    paging: PageInfo.fromJson(j),
+  );
+  final int id;
+  final String name;
+  final CreditSort sort;
+  final TitleFilters filters;
+
+  /// Every genre in their credits (before filters), most first.
+  final List<GenreCount> genres;
+  final List<PersonCredit> items;
+  final PageInfo paging;
 }
 
 class PersonPage {
@@ -291,6 +390,8 @@ class PersonPage {
     this.biography = '',
     this.knownFor = const [],
     this.recentCredits = const [],
+    this.creditCount,
+    this.genres = const [],
   });
   factory PersonPage.fromJson(Json j) => PersonPage(
     id: asInt(j['id']) ?? 0,
@@ -306,6 +407,8 @@ class PersonPage {
     biography: asString(j['biography']) ?? '',
     knownFor: asList(j['knownFor'], PersonCredit.fromJson),
     recentCredits: asList(j['recentCredits'], PersonCredit.fromJson),
+    creditCount: asInt(j['creditCount']),
+    genres: asList(j['genres'], GenreCount.fromJson),
   );
   final int id;
   final String name;
@@ -318,6 +421,13 @@ class PersonPage {
   final String biography;
   final List<PersonCredit> knownFor;
   final List<PersonCredit> recentCredits;
+
+  /// Movies and shows they're credited in; null from servers that predate
+  /// the full filmography endpoint.
+  final int? creditCount;
+
+  /// Every genre in their credits, most first.
+  final List<GenreCount> genres;
 }
 
 /// Names accepted by `GET /api/v1/lists/{name}`.
@@ -340,6 +450,9 @@ class CuratedList {
     this.description = '',
     this.titles = const [],
     this.deaths = const [],
+    this.filters = TitleFilters.none,
+    this.genres = const [],
+    this.paging = const PageInfo(),
   });
   factory CuratedList.fromJson(Json j) {
     final items = (j['items'] as List?) ?? const [];
@@ -357,6 +470,11 @@ class CuratedList {
           .where((m) => !m.containsKey('kind'))
           .map(ListDeath.fromJson)
           .toList(),
+      filters: j['filters'] is Map<String, dynamic>
+          ? TitleFilters.fromJson(j['filters'] as Json)
+          : TitleFilters.none,
+      genres: asList(j['genres'], GenreCount.fromJson),
+      paging: PageInfo.fromJson(j),
     );
   }
   final String name;
@@ -364,6 +482,14 @@ class CuratedList {
   final String description;
   final List<ListTitle> titles;
   final List<ListDeath> deaths;
+  final TitleFilters filters;
+
+  /// Genres among everything matching the other filters, most first.
+  final List<GenreCount> genres;
+  final PageInfo paging;
+
+  /// Titles or deaths on this page.
+  int get length => titles.length + deaths.length;
 }
 
 class ListTitle {
@@ -382,6 +508,7 @@ class ListTitle {
     this.percentDead,
     this.latestDeath,
     this.lastSurvivor,
+    this.genres = const [],
   });
   factory ListTitle.fromJson(Json j) => ListTitle(
     kind: MediaKind.parse(j['kind']),
@@ -402,6 +529,7 @@ class ListTitle {
     lastSurvivor: j['lastSurvivor'] is Map
         ? PersonRef.fromJson(j['lastSurvivor'] as Json)
         : null,
+    genres: asStrings(j['genres']),
   );
   final MediaKind kind;
   final int id;
@@ -419,6 +547,9 @@ class ListTitle {
   final int? percentDead;
   final PersonRef? latestDeath;
   final PersonRef? lastSurvivor;
+
+  /// Genre slugs.
+  final List<String> genres;
 }
 
 /// A person mentioned by a list item (`latestDeath`, `lastSurvivor`).
@@ -447,6 +578,7 @@ class ListDeath {
     this.latest,
     this.movieCredits = 0,
     this.showCredits = 0,
+    this.path,
   });
   factory ListDeath.fromJson(Json j) {
     final credits = j['credits'] is Map ? j['credits'] as Json : const {};
@@ -462,6 +594,7 @@ class ListDeath {
           : null,
       movieCredits: asInt(credits['movies']) ?? 0,
       showCredits: asInt(credits['shows']) ?? 0,
+      path: asString(j['path']),
     );
   }
   final int id;
@@ -479,6 +612,9 @@ class ListDeath {
   /// How many movies and shows they are credited in, [latest] included.
   final int movieCredits;
   final int showCredits;
+
+  /// Their person page, e.g. `/person/5-jane-doe`.
+  final String? path;
 
   String? get latestTitle => latest?.title;
 }
