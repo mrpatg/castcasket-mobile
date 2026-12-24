@@ -48,6 +48,7 @@ jobs:
             flutter build apk --release \
               --flavor $flavor \
               --dart-define-from-file=config/$flavor.json \
+              --dart-define=UPDATE_REPO=${{ github.repository }} \
               --build-name=${{ steps.version.outputs.name }} \
               --build-number=${{ steps.version.outputs.build }}
             cp build/app/outputs/flutter-apk/app-$flavor-release.apk \

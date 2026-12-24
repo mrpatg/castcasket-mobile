@@ -11,6 +11,7 @@ import '../auth/session.dart';
 import '../collections/collections.dart';
 import '../lists/lists.dart';
 import '../picks/my_picks_screen.dart';
+import '../update/update_card.dart';
 import 'examples.dart';
 
 /// The Home (logo) tab, laid out like the site's home page: headline and
@@ -39,6 +40,7 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
+            const UpdateCard(),
             const _Hero(),
             const SizedBox(height: 28),
             const StatusLegend(),
