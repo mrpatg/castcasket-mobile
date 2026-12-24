@@ -273,11 +273,11 @@ class PillChip extends StatelessWidget {
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(kChipRadius),
         side: BorderSide(color: c.border),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(kChipRadius),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
@@ -398,7 +398,7 @@ class TitleCard extends StatelessWidget {
                     else if (latest != null)
                       Text(
                         'Latest: ${latest.name}'
-                        '${latest.died == null ? '' : ', ${formatDate(latest.died!)}'}',
+                        '${latest.died == null ? '' : ', ${formatSavedDate(latest.died!)}'}',
                         style: small,
                       ),
                   ],

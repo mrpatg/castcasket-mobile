@@ -220,6 +220,7 @@ class CastMember {
     this.died,
     this.age,
     this.ageApproximate = false,
+    this.diedPrecision,
     this.photo,
   });
   factory CastMember.fromJson(Json j) => CastMember(
@@ -234,6 +235,7 @@ class CastMember {
     died: asString(j['died']),
     age: asInt(j['age']),
     ageApproximate: j['ageApproximate'] == true,
+    diedPrecision: asString(j['diedPrecision']),
     photo: j['photo'] is Map<String, dynamic>
         ? Photo.fromJson(j['photo'] as Json)
         : null,
@@ -248,7 +250,12 @@ class CastMember {
   final String? born;
   final String? died;
   final int? age;
+
+  /// A date is only known to the month or year, so [age] may be off by one.
   final bool ageApproximate;
+
+  /// How exact [died] is: `day`, `month` or `year`.
+  final String? diedPrecision;
   final Photo? photo;
 }
 
@@ -270,6 +277,7 @@ class TitlePage {
     this.cast = const [],
     this.castTotal = 0,
     this.checkedAt,
+    this.warnings = const [],
     this.raw = const {},
   });
   factory TitlePage.fromJson(Json j) => TitlePage(
@@ -288,6 +296,7 @@ class TitlePage {
     cast: asList(j['cast'], CastMember.fromJson),
     castTotal: asInt(j['castTotal']) ?? 0,
     checkedAt: asDate(j['checkedAt']),
+    warnings: asStrings(j['warnings']),
     raw: j,
   );
   final MediaKind kind;
@@ -305,6 +314,10 @@ class TitlePage {
   final List<CastMember> cast;
   final int castTotal;
   final DateTime? checkedAt;
+
+  /// Why some cast details are missing, e.g. Wikidata not answering. They
+  /// fill in on later requests.
+  final List<String> warnings;
 
   /// The full response, for fields not modelled yet (seasons, watch, etc.).
   final Json raw;
@@ -386,6 +399,10 @@ class PersonPage {
     this.born,
     this.died,
     this.age,
+    this.ageApproximate = false,
+    this.bornPrecision,
+    this.diedPrecision,
+    this.warnings = const [],
     this.photo,
     this.biography = '',
     this.knownFor = const [],
@@ -401,6 +418,10 @@ class PersonPage {
     born: asString(j['born']),
     died: asString(j['died']),
     age: asInt(j['age']),
+    ageApproximate: j['ageApproximate'] == true,
+    bornPrecision: asString(j['bornPrecision']),
+    diedPrecision: asString(j['diedPrecision']),
+    warnings: asStrings(j['warnings']),
     photo: j['photo'] is Map<String, dynamic>
         ? Photo.fromJson(j['photo'] as Json)
         : null,
@@ -417,6 +438,16 @@ class PersonPage {
   final String? born;
   final String? died;
   final int? age;
+
+  /// A date is only known to the month or year, so [age] may be off by one.
+  final bool ageApproximate;
+
+  /// How exact [born] and [died] are: `day`, `month` or `year`.
+  final String? bornPrecision;
+  final String? diedPrecision;
+
+  /// Why some details are missing, e.g. Wikidata not answering.
+  final List<String> warnings;
   final Photo? photo;
   final String biography;
   final List<PersonCredit> knownFor;
@@ -707,6 +738,8 @@ class PickPerson {
     required this.status,
     this.age,
     this.died,
+    this.ageApproximate = false,
+    this.diedPrecision,
     this.photo,
   });
   factory PickPerson.fromJson(Json j) => PickPerson(
@@ -716,6 +749,8 @@ class PickPerson {
     status: LifeStatus.parse(j['status']),
     age: asInt(j['age']),
     died: asString(j['died']),
+    ageApproximate: j['ageApproximate'] == true,
+    diedPrecision: asString(j['diedPrecision']),
     photo: switch (j['photo']) {
       final Map<String, dynamic> m => Photo.fromJson(m),
       final String s => Photo(small: s, large: s),
@@ -728,6 +763,12 @@ class PickPerson {
   final LifeStatus status;
   final int? age;
   final String? died;
+
+  /// A date is only known to the month or year, so [age] may be off by one.
+  final bool ageApproximate;
+
+  /// How exact [died] is: `day`, `month` or `year`.
+  final String? diedPrecision;
   final Photo? photo;
 }
 

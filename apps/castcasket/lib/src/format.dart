@@ -29,6 +29,82 @@ String formatDate(String iso, {String precision = 'day'}) {
   };
 }
 
+/// A saved date sent without a precision (`latestDeath` in lists): year-only
+/// dates are saved as January 1, so that day shows as the year.
+String formatSavedDate(String iso) =>
+    formatDate(iso, precision: iso.endsWith('-01-01') ? 'year' : 'day');
+
+/// When someone died, for a line under their name: `Died Jul 1, 2004 at 80`,
+/// `Died 1976 at about 102`, or `Died (date unknown)`.
+String diedLine({
+  String? died,
+  String? precision,
+  int? age,
+  bool approximate = false,
+}) => [
+  'Died',
+  if (died == null)
+    '(date unknown)'
+  else
+    formatDate(died, precision: precision ?? 'day'),
+  if (age != null) 'at ${_age(age, approximate)}',
+].join(' ');
+
+/// The status line of a person page, worded like the site's.
+String lifeLine(PersonPage p) {
+  final born = p.born == null
+      ? null
+      : formatDate(p.born!, precision: p.bornPrecision ?? 'day');
+  switch (p.status) {
+    case LifeStatus.dead:
+      final died = diedLine(
+        died: p.died,
+        precision: p.diedPrecision,
+        age: p.age,
+        approximate: p.ageApproximate,
+      );
+      return born == null ? died : '$died · born $born';
+    case LifeStatus.alive:
+      return [
+        if (p.age != null) 'Age ${_age(p.age!, p.ageApproximate)}',
+        if (born != null) 'born $born',
+      ].join(' · ');
+    case LifeStatus.unknown:
+      return born == null
+          ? 'No birth or death record found'
+          : 'Born $born, no death record';
+  }
+}
+
+/// The dates part of a pick list or collection row; null when there is
+/// nothing to say.
+String? pickLine(PickPerson p) {
+  if (p.status == LifeStatus.dead) {
+    return diedLine(
+      died: p.died,
+      precision: p.diedPrecision,
+      age: p.age,
+      approximate: p.ageApproximate,
+    );
+  }
+  return p.age == null ? null : 'Age ${_age(p.age!, p.ageApproximate)}';
+}
+
+/// The dates part of a cast row; null when there is nothing to say.
+String? castLine(CastMember c) {
+  if (c.status == LifeStatus.dead) {
+    return diedLine(
+      died: c.died,
+      precision: c.diedPrecision,
+      age: c.age,
+      approximate: c.ageApproximate,
+    );
+  }
+  return c.age == null ? null : 'Age ${_age(c.age!, c.ageApproximate)}';
+}
+
+String _age(int age, bool approximate) => approximate ? 'about $age' : '$age';
+
 /// `Movie · 2005`, `TV · 2015–now`, `TV · 2002–2008`.
 String kindAndYears(MediaKind kind, int? year, int? endYear) {
   final isTv = kind != MediaKind.movie;

@@ -35,11 +35,12 @@ contract, and the website then starts protecting it.
 ## The pinned spec
 
 [`contract/openapi.snapshot.json`](../contract/openapi.snapshot.json) is the
-website's spec the app was last built against (mrpatg/cast-casket `master`
-at a8a0cb2, Dec 14). CI checks the contract against it, so the app is always
+website's spec the app was last built against (castcasket.com build b483277,
+PR 86, Dec 24). CI checks the contract against it, so the app is always
 known to work with at least that version. When the app adopts newer API
 features, refresh it from the website repo with
-`node scripts/dump-openapi.mjs > openapi.snapshot.json` and copy it here.
+`node scripts/dump-openapi.mjs > openapi.snapshot.json` and copy it here, or
+save https://castcasket.com/openapi.json when the site is deployed.
 
 ## The checker
 

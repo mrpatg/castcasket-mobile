@@ -43,5 +43,26 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Sign in'), findsWidgets);
+
+    // About is reachable without an account.
+    final about = find.text('About, privacy and terms');
+    await tester.ensureVisible(about);
+    await tester.pump();
+    await tester.tap(about);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('How alive or dead is decided'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Privacy policy'),
+      200,
+      scrollable: find
+          .ancestor(
+            of: find.text('How alive or dead is decided'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('Privacy policy'), findsOneWidget);
   });
 }

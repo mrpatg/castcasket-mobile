@@ -43,7 +43,7 @@ class AccountScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('About'),
+            title: const Text('About, privacy and terms'),
             onTap: () => context.push('/account/about'),
           ),
           ListTile(

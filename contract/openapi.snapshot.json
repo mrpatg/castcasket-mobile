@@ -40,6 +40,10 @@
       "description": "Share cards."
     },
     {
+      "name": "Embeds",
+      "description": "Badges and live cards for other sites, refreshed on a schedule that fits how likely they are to change."
+    },
+    {
       "name": "Auth",
       "description": "Better Auth endpoints the app needs: sign up, sign in, sessions, email confirmation, password reset."
     },
@@ -851,7 +855,7 @@
         ],
         "summary": "A list of titles or deaths",
         "operationId": "getList",
-        "description": "- `recent-losses`: The movies and TV shows whose cast most recently lost someone, newest first.\n- `recent-deaths`: Actors and actresses who died recently, and the movies and shows they were in.\n- `most-gone`: The titles where the highest share of the cast has died (at least 8 cast members on record).\n- `last-one-standing`: Movies and shows where everyone on record has died except one cast member.\n- `still-here`: Titles at least 20 years old where every cast member on record is still alive.\n\nEvery list is paged (`page`, `limit`) and takes the title filters. `recent-deaths` takes only `genre` and `kind` (people who were in a saved title of that genre or kind); the others are ignored.",
+        "description": "- `recent-losses`: The movies and TV shows whose cast most recently lost someone, newest first.\n- `recent-deaths`: Actors and actresses who died recently, and the movies and shows they were in.\n- `most-gone`: The titles where the highest share of the cast has died (at least 8 cast members on record).\n- `last-one-standing`: Movies and shows where everyone on record has died except one cast member.\n- `still-here`: Titles at least 20 years old where every cast member on record is still alive (at least 5 of them).\n\nEvery list is paged (`page`, `limit`) and takes the title filters. `recent-deaths` takes only `genre` and `kind` (people who were in a saved title of that genre or kind); the others are ignored.",
         "parameters": [
           {
             "name": "name",
@@ -1325,6 +1329,356 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/embed": {
+      "get": {
+        "tags": [
+          "Embeds"
+        ],
+        "summary": "Several embeds at once, with their card markup",
+        "operationId": "getEmbeds",
+        "description": "What /embed/v1.js calls: one request for every widget on a page. Each item is read from the edge cache (kept for its refresh tier); at most 5 uncached ones are worked out per call and the rest come back `pending: true` to ask again shortly. Unknown ids come back with `embed: null` and `pending: false`. `html` is the card (draw it in a Shadow DOM with the script's styles).",
+        "parameters": [
+          {
+            "name": "items",
+            "in": "query",
+            "required": true,
+            "description": "Up to 20 comma-separated `kind:id` pairs (`movie`, `tv` or `person`), e.g. `movie:603,person:6384`.",
+            "schema": {
+              "type": "string",
+              "example": "movie:603,person:6384"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "description": "\"movie:603\"."
+                          },
+                          "embed": {
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/Embed"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "html": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The card markup."
+                          },
+                          "pending": {
+                            "type": "boolean",
+                            "description": "Not worked out yet: ask again in a second or two."
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "embed",
+                          "html",
+                          "pending"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No items, a bad item, or more than 20.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups: 120 a minute per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/embed/v1.js": {
+      "get": {
+        "tags": [
+          "Embeds"
+        ],
+        "summary": "Loader script for live widgets",
+        "operationId": "embedLoader",
+        "description": "Put `<div class=\"castcasket\" data-kind=\"movie\" data-id=\"603\"><a href=\"…\">fallback link</a></div>` on a page with `<script async src=\"https://castcasket.com/embed/v1.js\"></script>`. It finds every such element, asks `/api/v1/embed` for all of them at once (20 per call) and draws each card in a Shadow DOM. `data-theme=\"light\"` or `\"dark\"` overrides the device. Call `CastCasket.load()` after adding elements later. Cached a day; breaking changes get `/embed/v2.js`.",
+        "responses": {
+          "200": {
+            "description": "JavaScript.",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/embed/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Embeds"
+        ],
+        "summary": "What a badge or embedded card shows, with the code to paste",
+        "operationId": "getEmbed",
+        "description": "Same data as `/embed/{kind}/{id}` and `/badge/{kind}/{id}.svg`. Each is kept for its refresh tier (news 1 h, watch 6 h, active 24 h, settled 168 h), so this answers from the edge cache most of the time; `refresh.nextCheck` says when it's worked out again.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "What to embed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "tv",
+                "person"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "TMDB id.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Embed"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (unknown id, or TMDB has no such title).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many lookups: 120 a minute per IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "TMDB could not be reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The TMDB key is missing or rejected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/embed/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Embeds"
+        ],
+        "summary": "The card as an <iframe> page (no-script fallback)",
+        "operationId": "embedWidget",
+        "description": "For sites that strip scripts. A small HTML card (420×180 suggested) linking to the page: poster or photo, the verdict, the status bar. No scripts or cookies; any site may frame it. Light or dark by the device unless `theme` is set. Cached for its refresh tier.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "What to embed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "tv",
+                "person"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "TMDB id.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "description": "Colors.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "light",
+                "dark"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such thing."
+          }
+        }
+      }
+    },
+    "/badge/{kind}/{file}": {
+      "get": {
+        "tags": [
+          "Embeds"
+        ],
+        "summary": "Image badge (SVG)",
+        "operationId": "embedBadge",
+        "description": "`/badge/movie/{id}.svg`, `/badge/tv/{id}.svg` or `/badge/person/{id}.svg`. `flat` (default) is a small two-part badge, e.g. \"Midnight Ferry | 40% gone\"; `card` is 400×112 with the status bar (`theme=dark` for dark backgrounds). Cached for its refresh tier.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "What to embed.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "movie",
+                "tv",
+                "person"
+              ]
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "`{id}.svg`.",
+            "schema": {
+              "type": "string",
+              "example": "603.svg"
+            }
+          },
+          {
+            "name": "style",
+            "in": "query",
+            "required": false,
+            "description": "Badge style.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "flat",
+                "card"
+              ]
+            }
+          },
+          {
+            "name": "theme",
+            "in": "query",
+            "required": false,
+            "description": "Card colors.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "light",
+                "dark"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SVG image.",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such thing."
           }
         }
       }
@@ -3882,7 +4236,7 @@
           "dead",
           "unknown"
         ],
-        "description": "dead: a death date is on record. alive: a birth date, no death date, age 105 or under. unknown: anything else."
+        "description": "dead: a death is on record (`died` is null when only the decade or century is known). alive: a birth date, no death date, age 105 or under. unknown: anything else."
       },
       "Links": {
         "type": "object",
@@ -4513,6 +4867,19 @@
                 "type": "string",
                 "format": "date"
               },
+              "diedPrecision": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "day",
+                  "month",
+                  "year",
+                  null
+                ],
+                "description": "How exact the death date is. A year-only date is sent as YYYY-01-01."
+              },
               "age": {
                 "type": [
                   "integer",
@@ -4524,6 +4891,7 @@
               "id",
               "name",
               "died",
+              "diedPrecision",
               "age"
             ],
             "description": "Most recent death in the cast."
@@ -6002,7 +6370,7 @@
               },
               "purged": {
                 "type": "integer",
-                "description": "Expired cache rows deleted; only on the daily 00:00 UTC run."
+                "description": "Expired cache rows deleted by this run (each run sweeps one slice of the cache table)."
               }
             },
             "required": [
@@ -7516,6 +7884,256 @@
           "deathAlerts",
           "emailVerified",
           "emailEnabled"
+        ]
+      },
+      "Embed": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "movie",
+              "tv",
+              "person"
+            ]
+          },
+          "id": {
+            "type": "integer",
+            "description": "TMDB id.",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Page on this site."
+          },
+          "url": {
+            "type": "string",
+            "description": "Full link to the page, tagged ?ref=embed.",
+            "format": "uri"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Poster or photo (small).",
+            "format": "uri"
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "e.g. \"Movie · 1999\", \"TV · 1994–2004\" or \"Born Sep 2, 1964 · aged 62\"."
+          },
+          "headline": {
+            "type": "string",
+            "description": "e.g. \"12% of the cast has died\" or \"Still alive\"."
+          },
+          "short": {
+            "type": "string",
+            "description": "The flat badge's value, e.g. \"12% gone\", \"all alive\", \"alive · 62\", \"died 2024\"."
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "alive",
+              "dead",
+              "mixed",
+              "unknown"
+            ],
+            "description": "Tone for coloring."
+          },
+          "stats": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "alive": {
+                "type": "integer"
+              },
+              "dead": {
+                "type": "integer"
+              },
+              "unknown": {
+                "type": "integer"
+              },
+              "percentDead": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "total",
+              "alive",
+              "dead",
+              "unknown",
+              "percentDead"
+            ],
+            "description": "Movies and shows; null for people."
+          },
+          "person": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "alive",
+                  "dead",
+                  "unknown"
+                ]
+              },
+              "born": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "died": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date"
+              },
+              "age": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "ageApproximate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "status",
+              "born",
+              "died",
+              "age",
+              "ageApproximate"
+            ],
+            "description": "People; null for movies and shows."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Latest loss, last one standing, or what they're known for."
+          },
+          "checkedAt": {
+            "type": "string",
+            "description": "When the numbers were last checked.",
+            "format": "date-time"
+          },
+          "refresh": {
+            "type": "object",
+            "properties": {
+              "tier": {
+                "type": "string",
+                "enum": [
+                  "news",
+                  "watch",
+                  "active",
+                  "settled"
+                ],
+                "description": "news: a death in the last 30 days; watch: older living cast or person; active: anyone else alive; settled: everyone has died."
+              },
+              "seconds": {
+                "type": "integer",
+                "description": "How long this is kept before it's worked out again."
+              },
+              "nextCheck": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "tier",
+              "seconds",
+              "nextCheck"
+            ]
+          },
+          "embed": {
+            "type": "object",
+            "properties": {
+              "script": {
+                "type": "string",
+                "description": "HTML to paste (recommended): a link inside a div.castcasket, plus the loader script."
+              },
+              "loader": {
+                "type": "string",
+                "description": "The loader script, /embed/v1.js.",
+                "format": "uri"
+              },
+              "widget": {
+                "type": "string",
+                "description": "The card as an <iframe> page, for sites that strip scripts (?theme=light|dark).",
+                "format": "uri"
+              },
+              "badge": {
+                "type": "string",
+                "description": "SVG badge.",
+                "format": "uri"
+              },
+              "card": {
+                "type": "string",
+                "description": "Bigger SVG card badge (&theme=dark).",
+                "format": "uri"
+              },
+              "iframe": {
+                "type": "string",
+                "description": "HTML to paste where scripts aren't allowed."
+              },
+              "html": {
+                "type": "string",
+                "description": "HTML image badge linking to the page."
+              },
+              "markdown": {
+                "type": "string",
+                "description": "Markdown image badge linking to the page."
+              }
+            },
+            "required": [
+              "script",
+              "loader",
+              "widget",
+              "badge",
+              "card",
+              "iframe",
+              "html",
+              "markdown"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "path",
+          "url",
+          "image",
+          "subtitle",
+          "headline",
+          "short",
+          "tone",
+          "stats",
+          "person",
+          "note",
+          "checkedAt",
+          "refresh",
+          "embed"
         ]
       }
     },
