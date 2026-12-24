@@ -3,6 +3,7 @@ import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../format.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../widgets/common.dart';
@@ -57,8 +58,7 @@ class PickListScreen extends ConsumerWidget {
                   title: Text('${i + 1}. ${p.name}'),
                   subtitle: Text(
                     [
-                      if (p.died != null) 'Died ${p.died}',
-                      if (p.age != null) 'age ${p.age}',
+                      ?pickLine(p),
                       if (p.note != null && p.note!.isNotEmpty) p.note!,
                     ].join(' · '),
                   ),

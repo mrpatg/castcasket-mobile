@@ -3,6 +3,7 @@ import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../format.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../widgets/common.dart';
@@ -53,6 +54,11 @@ class TitleScreen extends ConsumerWidget {
                 '${t.stats.unknown} unknown',
               ),
             ),
+            MissingDetailsNotice(
+              warnings: t.warnings,
+              onRetry: () => ref.invalidate(_titleProvider((kind, id))),
+              busy: value.isLoading,
+            ),
             if (t.overview.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
@@ -77,10 +83,7 @@ class TitleScreen extends ConsumerWidget {
                 subtitle: Text(
                   [
                     if (c.character.isNotEmpty) c.character,
-                    if (c.age != null)
-                      c.status == LifeStatus.dead
-                          ? 'died at ${c.age}'
-                          : 'age ${c.age}',
+                    ?castLine(c),
                   ].join(' · '),
                 ),
                 trailing: StatusChip(status: c.status),

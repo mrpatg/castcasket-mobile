@@ -3,6 +3,7 @@ import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../format.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../theme.dart';
@@ -43,13 +44,13 @@ class PersonScreen extends ConsumerWidget {
 }
 
 /// Name, photo, dates, status and biography.
-class _PersonHeader extends StatelessWidget {
+class _PersonHeader extends ConsumerWidget {
   const _PersonHeader({required this.person});
 
   final PersonPage person;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = person;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -57,14 +58,13 @@ class _PersonHeader extends StatelessWidget {
         ListTile(
           leading: Artwork(url: p.photo?.small, icon: Icons.person, size: 64),
           title: Text(p.name, style: Theme.of(context).textTheme.titleLarge),
-          subtitle: Text(
-            [
-              if (p.born != null) 'Born ${p.born}',
-              if (p.died != null) 'Died ${p.died}',
-              if (p.age != null) 'age ${p.age}',
-            ].join(' · '),
-          ),
+          subtitle: Text(lifeLine(p)),
           trailing: StatusChip(status: p.status),
+        ),
+        MissingDetailsNotice(
+          warnings: p.warnings,
+          onRetry: () => ref.invalidate(_personProvider(p.id)),
+          busy: ref.watch(_personProvider(p.id)).isLoading,
         ),
         if (p.biography.isNotEmpty)
           Padding(

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:castcasket/src/features/collections/collections.dart';
 import 'package:castcasket/src/features/lists/list_screen.dart';
+import 'package:castcasket/src/features/title/title_screen.dart';
 import 'package:castcasket/src/providers.dart';
 import 'package:castcasket/src/theme.dart';
 import 'package:castcasket/src/widgets/report_mistake.dart';
@@ -216,5 +217,28 @@ void main() {
       'note': 'Born in 1950',
     });
     expect(find.text('Thanks, we will take a look.'), findsOneWidget);
+  });
+
+  testWidgets('a title says why details are missing and checks again', (
+    tester,
+  ) async {
+    const warning = "Wikidata couldn't be reached.";
+    var calls = 0;
+    await _pump(
+      tester,
+      const TitleScreen(kind: MediaKind.movie, id: 1),
+      (path) =>
+          (o) => {
+            ..._title(1),
+            'stats': {'verdict': 'Mostly gone'},
+            'cast': <Object>[],
+            'warnings': [if (calls++ == 0) warning],
+          },
+    );
+    expect(find.text(warning), findsOneWidget);
+    await tester.tap(find.text('Check again'));
+    await tester.pumpAndSettle();
+    expect(calls, 2);
+    expect(find.text(warning), findsNothing);
   });
 }

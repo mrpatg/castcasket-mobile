@@ -59,3 +59,61 @@ class StatusChip extends StatelessWidget {
     );
   }
 }
+
+/// Says that some alive/dead details are missing and why (the API's
+/// `warnings`), so nobody reads "Unknown" as the final answer. The missing
+/// details fill in on later requests, hence the button. Takes no space
+/// without warnings.
+class MissingDetailsNotice extends StatelessWidget {
+  const MissingDetailsNotice({
+    super.key,
+    required this.warnings,
+    required this.onRetry,
+    this.busy = false,
+  });
+
+  final List<String> warnings;
+  final VoidCallback onRetry;
+
+  /// True while checking again.
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    if (warnings.isEmpty) return const SizedBox.shrink();
+    final c = SiteColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline, size: 18, color: c.muted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      warnings.join('\n'),
+                      style: TextStyle(color: c.muted, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: busy ? null : onRetry,
+                  child: Text(busy ? 'Checking…' : 'Check again'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

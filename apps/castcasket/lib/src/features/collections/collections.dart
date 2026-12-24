@@ -311,11 +311,7 @@ class CollectionScreen extends ConsumerWidget {
                       title: Text(p.name),
                       subtitle: Text(
                         [
-                          if (p.died != null) 'Died ${formatDate(p.died!)}',
-                          if (p.age != null)
-                            p.status == LifeStatus.dead
-                                ? 'aged ${p.age}'
-                                : 'age ${p.age}',
+                          ?pickLine(p),
                           if (p.note?.isNotEmpty ?? false) p.note!,
                         ].join(' · '),
                       ),

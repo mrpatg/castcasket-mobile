@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// castcasket.com's colours, light and dark. Values come from the site's CSS
-/// (`--site-*` and `--status-*`); keep them in step when the site changes.
+/// castcasket.com's colours, light and dark. Values come from the site's
+/// design tokens (https://castcasket.com/styleguide.json); keep them in step
+/// when the site changes. [border] is `line` there, [unknown] `unknownBar`.
 @immutable
 class SiteColors extends ThemeExtension<SiteColors> {
   const SiteColors({
@@ -23,28 +24,28 @@ class SiteColors extends ThemeExtension<SiteColors> {
     canvas: Color(0xFFF6F2EE),
     surface: Color(0xFFFFFFFF),
     ink: Color(0xFF1E1A1D),
-    muted: Color(0xFF6B6367),
-    border: Color(0xFFE5DED9),
+    muted: Color(0xFF686364),
+    border: Color(0xFFD9D5D2),
     field: Color(0xFFF4EFEB),
     primary: Color(0xFF8A3B2E),
     onPrimary: Color(0xFFFFFFFF),
     alive: Color(0xFF12804E),
     dead: Color(0xFF6E4A86),
-    unknown: Color(0xFFBDB8BA),
+    unknown: Color(0xFFCDCBCC),
   );
 
   static const dark = SiteColors(
     canvas: Color(0xFF141114),
     surface: Color(0xFF1F1A1E),
     ink: Color(0xFFEFE9E6),
-    muted: Color(0xFFA79FA2),
-    border: Color(0xFF332C31),
+    muted: Color(0xFF938E8E),
+    border: Color(0xFF292629),
     field: Color(0xFF262024),
     primary: Color(0xFFE48C74),
     onPrimary: Color(0xFF1C1416),
     alive: Color(0xFF5CCF8F),
     dead: Color(0xFFC3A3DC),
-    unknown: Color(0xFF575056),
+    unknown: Color(0xFF433D40),
   );
 
   /// Page background.
@@ -118,8 +119,10 @@ class SiteColors extends ThemeExtension<SiteColors> {
   }
 }
 
-/// Radius of cards, as on the site.
-const kCardRadius = 14.0;
+/// Corner radii from the site's style guide.
+const kCardRadius = 16.0;
+const kInputRadius = 12.0;
+const kChipRadius = 8.0;
 
 ThemeData siteTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? SiteColors.dark : SiteColors.light;
@@ -217,15 +220,15 @@ ThemeData siteTheme(Brightness brightness) {
       fillColor: c.field,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(kInputRadius),
         borderSide: BorderSide(color: c.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(kInputRadius),
         borderSide: BorderSide(color: c.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(kInputRadius),
         borderSide: BorderSide(color: c.primary, width: 1.5),
       ),
       hintStyle: TextStyle(color: c.muted),

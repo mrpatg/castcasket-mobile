@@ -28,6 +28,15 @@ Website API additions (site PRs 24-34, 47 operations), done:
       a Collections tab in Browse with live and archive
 - [x] Report a mistake (`POST /reports`) from person, movie and show screens
 
+Website changes since (site PRs 35-87), done:
+
+- [x] Dates only as exact as the record (`bornPrecision`, `diedPrecision`),
+      "date unknown" for a death without one
+- [x] Notice with "Check again" when the API sends `warnings`
+- [x] Home examples rotate hourly with the site's and open the title
+- [x] About: how alive or dead is decided, privacy and terms
+- [x] Colours and corner radii from `/styleguide.json`
+
 - **Home**: `GET /lists/{name}` tabs: recent deaths, recent losses, most gone,
   last one standing, still here. Pull to refresh.
 - **Search**: `GET /search` with paging (`page`), people via `/people/search`.

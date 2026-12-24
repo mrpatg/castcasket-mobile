@@ -11,6 +11,7 @@ import '../auth/session.dart';
 import '../collections/collections.dart';
 import '../lists/lists.dart';
 import '../picks/my_picks_screen.dart';
+import 'examples.dart';
 
 /// The Home (logo) tab, laid out like the site's home page: headline and
 /// search, then your picks (signed in) or a sign-up card, then the latest
@@ -69,13 +70,6 @@ class HomeScreen extends ConsumerWidget {
 class _Hero extends StatelessWidget {
   const _Hero();
 
-  static const _suggestions = [
-    'The Godfather',
-    'Cheers',
-    'The Golden Girls',
-    'Casablanca',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final c = SiteColors.of(context);
@@ -128,8 +122,11 @@ class _Hero extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 2),
                 child: Text('Try', style: TextStyle(color: c.muted)),
               ),
-              for (final s in _suggestions)
-                PillChip(label: s, onTap: () => search(s)),
+              for (final e in homeExamples(DateTime.now()))
+                PillChip(
+                  label: e.title,
+                  onTap: () => context.openDetail(routeFor(e.kind, e.id)),
+                ),
             ],
           ),
         ],

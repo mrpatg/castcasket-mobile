@@ -44,6 +44,7 @@ dependencies:
   castcasket_api:
     path: ../../packages/castcasket_api
   dio: ^5.11.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
