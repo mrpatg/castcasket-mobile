@@ -2,6 +2,9 @@ name: iOS
 
 # Builds the iPhone app on GitHub's Mac machines. Nothing is signed yet, so
 # these builds can't be installed on a real iPhone.
+#
+# On Intel Macs because GitHub had no Apple Silicon ones free (Dec 2026): jobs
+# were dropped after 15 minutes in the queue. macos-26 also works if that ends.
 on:
   pull_request:
     paths:
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   device-build:
     name: Build for iPhone (unsigned)
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -41,7 +44,7 @@ jobs:
 
   simulator:
     name: Run in the iPhone simulator
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
