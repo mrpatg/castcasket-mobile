@@ -16,6 +16,7 @@ contract/                 What the app needs from the API (checked by CI)
 tool/adb-wireless.sh      Pair/connect to a phone over Wi-Fi
 tool/api-contract/        Checks an OpenAPI spec against contract/
 .github/workflows/ci.yml  Format, analyze, test, build dev+prod APKs
+.github/workflows/ios.yml Build for iPhone (unsigned), simulator screenshots
 ```
 
 It is a [Dart pub workspace](https://dart.dev/tools/pub/workspaces): one

@@ -9,6 +9,12 @@ void main() {
   testWidgets('opens Home with a five-tab bar and switches tabs', (
     tester,
   ) async {
+    // Tall enough for the "Try" examples, which change hourly, to wrap without
+    // pushing the sign-up card out of the lazily built list.
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
