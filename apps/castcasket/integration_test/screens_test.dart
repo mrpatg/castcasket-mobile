@@ -40,7 +40,13 @@ void main() {
       print('SCREENSHOT $name');
       if (_shotsDir.isEmpty) return;
       final done = File('$_shotsDir/$name.done');
-      await waitUntil('screenshot of $name', done.existsSync);
+      // Without pumping, so the app stays idle: on GitHub's Intel Macs one
+      // capture can take minutes while the app is drawing.
+      final giveUp = DateTime.now().add(const Duration(minutes: 5));
+      while (!done.existsSync()) {
+        if (DateTime.now().isAfter(giveUp)) fail('No screenshot of $name');
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
     }
 
     Future<void> tapTab(IconData icon) => tester.tap(
