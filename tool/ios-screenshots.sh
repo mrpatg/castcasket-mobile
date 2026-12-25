@@ -19,16 +19,19 @@ phones = [d for r in runtimes for d in devices[r] if d["name"].startswith("iPhon
 print(phones[0]["name"], file=sys.stderr)
 print(phones[0]["udid"])')
 
+cd "$root/apps/castcasket"
+
+# Built before the simulator starts, because running both at once is very slow
+# on GitHub's Macs.
+flutter build ios --simulator --debug --dart-define-from-file=config/prod.json
+
 xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b >/dev/null
 trap 'xcrun simctl shutdown "$udid"' EXIT
 
 shot() { xcrun simctl io "$udid" screenshot "$out/$1.png" 2>/dev/null; }
 
-cd "$root/apps/castcasket"
-
 # The built app as a user sees it: first launch, then its Home Screen icon.
-flutter build ios --simulator --debug --dart-define-from-file=config/prod.json
 xcrun simctl install "$udid" build/ios/iphonesimulator/Runner.app
 xcrun simctl launch "$udid" "$bundle_id"
 sleep 15
@@ -38,16 +41,18 @@ sleep 3
 shot home-screen-icon
 
 # Then each main screen, driven by the integration test.
-for appearance in light dark; do
-  xcrun simctl ui "$udid" appearance "$appearance"
-  done_dir=$(mktemp -d)
-  flutter test integration_test/screens_test.dart -d "$udid" -r expanded \
-    --dart-define-from-file=config/prod.json --dart-define=SHOTS_DIR="$done_dir" |
-    while IFS= read -r line; do
-      printf '%s\n' "$line"
-      if [[ $line =~ SCREENSHOT\ ([a-z-]+) ]]; then
-        shot "$appearance-${BASH_REMATCH[1]}"
-        touch "$done_dir/${BASH_REMATCH[1]}.done"
+done_dir=$(mktemp -d)
+flutter test integration_test/screens_test.dart -d "$udid" -r expanded \
+  --dart-define-from-file=config/prod.json --dart-define=SHOTS_DIR="$done_dir" |
+  while IFS= read -r line; do
+    printf '%s\n' "$line"
+    if [[ $line =~ (SCREENSHOT|APPEARANCE)\ ([a-z-]+) ]]; then
+      name=${BASH_REMATCH[2]}
+      if [[ ${BASH_REMATCH[1]} == SCREENSHOT ]]; then
+        shot "$name"
+      else
+        xcrun simctl ui "$udid" appearance "$name"
       fi
-    done
-done
+      touch "$done_dir/$name.done"
+    fi
+  done
