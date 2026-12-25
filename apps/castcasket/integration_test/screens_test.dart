@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:castcasket/main.dart' as app;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -6,26 +8,39 @@ import 'package:material_ui/material_ui.dart';
 
 /// Walks the main screens against the live site. tool/ios-screenshots.sh
 /// watches for the "SCREENSHOT name" lines and captures the simulator, so the
-/// pictures include the status bar and the keyboard.
+/// pictures include the status bar and the keyboard. It creates a "name.done"
+/// file in SHOTS_DIR after each one (simulator apps can read the Mac's files).
+const _shotsDir = String.fromEnvironment('SHOTS_DIR');
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
 
   testWidgets('main screens', (tester) async {
-    Future<void> waitFor(Finder finder) async {
-      final giveUp = DateTime.now().add(const Duration(seconds: 30));
-      while (finder.evaluate().isEmpty) {
-        if (DateTime.now().isAfter(giveUp)) fail('Never appeared: $finder');
+    Future<void> waitUntil(String what, bool Function() done) async {
+      final giveUp = DateTime.now().add(const Duration(seconds: 90));
+      while (!done()) {
+        if (DateTime.now().isAfter(giveUp)) fail('Timed out: $what');
         await tester.pump(const Duration(milliseconds: 200));
       }
     }
 
+    Future<void> waitFor(Finder finder) =>
+        waitUntil('$finder', () => finder.evaluate().isNotEmpty);
+
     Future<void> shoot(String name) async {
+      await tester.pump(const Duration(seconds: 1));
+      await waitUntil(
+        '$name to load',
+        () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
+      );
       // Let images and transitions finish.
       await tester.pump(const Duration(seconds: 3));
       // ignore: avoid_print
       print('SCREENSHOT $name');
-      await tester.pump(const Duration(seconds: 4));
+      if (_shotsDir.isEmpty) return;
+      final done = File('$_shotsDir/$name.done');
+      await waitUntil('screenshot of $name', done.existsSync);
     }
 
     Future<void> tapTab(IconData icon) => tester.tap(

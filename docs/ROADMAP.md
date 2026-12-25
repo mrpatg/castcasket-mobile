@@ -92,9 +92,10 @@ sessions). `app_core` already stores the token and sends it.
 - Play Console: internal testing track, then production. CI uploads AAB on
   tag (`flutter build appbundle` + Fastlane or `r0adkll/upload-google-play`).
 - Privacy policy and data safety form (email, account data).
-- **iOS**: same codebase. Needs a Mac (or a macOS GitHub runner) for builds,
-  an Apple developer account, Xcode schemes for dev/prod, and TestFlight via
-  CI. Expect little to no Dart changes.
+- **iOS**: same codebase. `.github/workflows/ios.yml` builds it on a macOS
+  runner and screenshots it in the simulator. Still needed: an Apple developer
+  account, signing, and TestFlight via CI. Xcode schemes for dev/prod only if
+  both should install side by side.
 
 ## API notes and suggested API additions
 

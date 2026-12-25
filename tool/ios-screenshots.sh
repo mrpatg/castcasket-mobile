@@ -40,12 +40,14 @@ shot home-screen-icon
 # Then each main screen, driven by the integration test.
 for appearance in light dark; do
   xcrun simctl ui "$udid" appearance "$appearance"
+  done_dir=$(mktemp -d)
   flutter test integration_test/screens_test.dart -d "$udid" -r expanded \
-    --dart-define-from-file=config/prod.json |
+    --dart-define-from-file=config/prod.json --dart-define=SHOTS_DIR="$done_dir" |
     while IFS= read -r line; do
       printf '%s\n' "$line"
       if [[ $line =~ SCREENSHOT\ ([a-z-]+) ]]; then
         shot "$appearance-${BASH_REMATCH[1]}"
+        touch "$done_dir/${BASH_REMATCH[1]}.done"
       fi
     done
 done
