@@ -1,0 +1,61 @@
+name: iOS
+
+# Builds the iPhone app on GitHub's Mac machines. Nothing is signed yet, so
+# these builds can't be installed on a real iPhone.
+on:
+  pull_request:
+    paths:
+      - apps/**
+      - packages/**
+      - pubspec.*
+      - tool/ios-screenshots.sh
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device-build:
+    name: Build for iPhone (unsigned)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        working-directory: apps/castcasket
+        run: >
+          flutter build ios --release --no-codesign
+          --dart-define-from-file=config/prod.json
+          --build-number=${{ github.run_number }}
+
+  simulator:
+    name: Run in the iPhone simulator
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: Run and take screenshots
+        run: tool/ios-screenshots.sh "$RUNNER_TEMP/screenshots"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone-screenshots-${{ github.run_number }}
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 14
