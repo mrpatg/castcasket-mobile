@@ -161,6 +161,17 @@ class CastCasketApi {
     }),
   );
 
+  /// `POST /api/auth/sign-in/social` with a Google ID token from the phone's
+  /// account picker. Creates the account on first use. An ID token skips the
+  /// browser redirect the website uses.
+  Future<AuthResult> signInWithGoogle(String idToken) async =>
+      AuthResult.fromJson(
+        await _post('/api/auth/sign-in/social', {
+          'provider': 'google',
+          'idToken': {'token': idToken},
+        }),
+      );
+
   /// `POST /api/auth/sign-out`
   Future<void> signOut() async => _post('/api/auth/sign-out');
 

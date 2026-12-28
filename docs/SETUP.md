@@ -133,3 +133,29 @@ by side (`com.castcasket.app.dev` vs `com.castcasket.app`).
 
 Hot reload works over Wi-Fi exactly as over USB: press `r` in the terminal (or
 save in VS Code).
+
+## Google sign-in
+
+"Continue with Google" opens Android's account picker, gets an ID token for
+the website's server, and sends it to `/api/auth/sign-in/social`. All OAuth
+clients live in one Google Cloud project, under
+[Credentials](https://console.cloud.google.com/apis/credentials):
+
+| Client | Type | Where it is used |
+|---|---|---|
+| Website | Web | `GOOGLE_SERVER_CLIENT_ID` in `apps/castcasket/config/*.json` and the website's `GOOGLE_CLIENT_ID`; the two must match |
+| `com.castcasket.app` | Android | Nowhere in code; it only has to exist |
+| `com.castcasket.app.dev` | Android | Nowhere in code; it only has to exist |
+
+Both Android clients use the SHA-1 of the key the app is signed with. For the
+current shared test key:
+
+```bash
+keytool -list -v -keystore apps/castcasket/android/app/test-signing.keystore \
+  -storepass android | grep SHA1
+```
+
+**When the signing key changes** (before the Play Store), add Android clients
+with the new SHA-1, and Google Play's own app signing SHA-1, or sign-in stops
+working. If the picker opens and then fails, a wrong package name or SHA-1 is
+the usual reason; dev builds show Google's error text on the login screen.

@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 
 /// A single error type for the UI to handle, whatever went wrong underneath.
 class ApiException implements Exception {
-  const ApiException(this.message, {this.statusCode, this.cause});
+  const ApiException(this.message, {this.statusCode, this.code, this.cause});
 
   /// Maps a [DioException] to a readable error. Understands the common
-  /// `{"error": "..."}` body shape.
+  /// `{"error": "..."}` body shape, and keeps a `code` if there is one.
   factory ApiException.fromDio(DioException e) {
     final status = e.response?.statusCode;
     final data = e.response?.data;
@@ -25,11 +25,21 @@ class ApiException implements Exception {
           _ when status != null && status >= 500 => 'The server had a problem.',
           _ => 'Something went wrong.',
         };
-    return ApiException(message, statusCode: status, cause: e);
+    return ApiException(
+      message,
+      statusCode: status,
+      code: data is Map && data['code'] is String
+          ? data['code'] as String
+          : null,
+      cause: e,
+    );
   }
 
   final String message;
   final int? statusCode;
+
+  /// The server's machine-readable error code (Better Auth sends one).
+  final String? code;
   final Object? cause;
 
   bool get isUnauthorized => statusCode == 401;

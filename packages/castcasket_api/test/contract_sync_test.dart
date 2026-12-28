@@ -34,6 +34,7 @@ final Map<String, void Function(Json)> parsers = {
   'pick-list': PickList.fromJson,
   'sign-in': AuthResult.fromJson,
   'sign-up': AuthResult.fromJson,
+  'sign-in-google': AuthResult.fromJson,
   'sign-out': (_) {},
   'get-session': (j) =>
       j['user'] is Map ? AuthUser.fromJson(j['user'] as Json) : null,

@@ -1460,7 +1460,7 @@
         ],
         "summary": "What a badge or embedded card shows, with the code to paste",
         "operationId": "getEmbed",
-        "description": "Same data as `/embed/{kind}/{id}` and `/badge/{kind}/{id}.svg`. Each is kept for its refresh tier (news 1 h, watch 6 h, active 24 h, settled 168 h), so this answers from the edge cache most of the time; `refresh.nextCheck` says when it's worked out again.",
+        "description": "Same data as `/embed/{kind}/{id}` and `/badge/{kind}/{id}.svg`. Each is kept for its refresh tier (news 1 h, watch 6 h, active 24 h, settled 168 h), so this answers from the edge cache most of the time; `refresh.nextCheck` says when it's worked out again. For a look in the browser only: a check that scripts and apps can't pass guards this address, so call `/api/v1/embed?items={kind}:{id}` instead, whose `embed` is the same object.",
         "parameters": [
           {
             "name": "kind",
@@ -2212,9 +2212,9 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Start Google sign-in (website)",
+        "summary": "Sign in with Google",
         "operationId": "signInSocial",
-        "description": "Answers `{ url }`: send the browser there. Google returns to `/api/auth/callback/google`, which redirects to `callbackURL`. Only when Google is configured on the server. The Android app will need its own Android OAuth client and idToken sign-in.",
+        "description": "Two ways, both only when Google is configured on the server. **Website:** send `callbackURL`; the answer has `url`, send the browser there. Google returns to `/api/auth/callback/google`, which redirects to `callbackURL`. **App:** send `idToken` from the phone's Google account picker, made out to the website's Web client ID; the answer has `token` and `user`, with no redirect. A Google address that already has an account signs in to it if that account's email is confirmed, otherwise 401 `OAUTH_LINK_ERROR`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2227,15 +2227,28 @@
                     "const": "google"
                   },
                   "callbackURL": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Website only."
                   },
                   "errorCallbackURL": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "Website only."
+                  },
+                  "idToken": {
+                    "type": "object",
+                    "properties": {
+                      "token": {
+                        "type": "string",
+                        "description": "Google ID token."
+                      }
+                    },
+                    "required": [
+                      "token"
+                    ]
                   }
                 },
                 "required": [
-                  "provider",
-                  "callbackURL"
+                  "provider"
                 ]
               }
             }
@@ -2249,18 +2262,36 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "redirect": {
+                      "type": "boolean",
+                      "description": "true with `url`, false with `token`."
+                    },
                     "url": {
                       "type": "string",
+                      "description": "Website: where to send the browser.",
                       "format": "uri"
                     },
-                    "redirect": {
-                      "type": "boolean"
+                    "token": {
+                      "type": "string",
+                      "description": "App: the session token, also in `set-auth-token`."
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/AuthUser"
                     }
                   },
                   "required": [
-                    "url",
                     "redirect"
                   ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid ID token, or an account with this email that isn't confirmed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
