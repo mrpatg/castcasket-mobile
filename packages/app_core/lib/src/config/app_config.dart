@@ -8,6 +8,7 @@ class AppConfig {
     required this.env,
     required this.appName,
     required this.apiBaseUrl,
+    this.googleServerClientId = '',
   });
 
   /// Reads values compiled in via `--dart-define` / `--dart-define-from-file`.
@@ -15,11 +16,16 @@ class AppConfig {
     env: String.fromEnvironment('APP_ENV', defaultValue: 'dev'),
     appName: String.fromEnvironment('APP_NAME', defaultValue: 'App'),
     apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
+    googleServerClientId: String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
   );
 
   final String env;
   final String appName;
   final String apiBaseUrl;
+
+  /// The server's Google *Web* OAuth client ID (public, not a secret). Empty
+  /// turns Google sign-in off.
+  final String googleServerClientId;
 
   bool get isProd => env == 'prod';
   bool get isDev => env == 'dev';

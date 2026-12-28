@@ -3,6 +3,7 @@ import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers.dart';
+import 'google_account_picker.dart';
 
 /// The signed-in user, or null when signed out. While this is loading the
 /// app shows the splash screen.
@@ -42,6 +43,14 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     await _save(result);
   }
 
+  /// Opens the phone's account picker. Does nothing if it is closed without
+  /// picking an account.
+  Future<void> signInWithGoogle() async {
+    final idToken = await ref.read(googleAccountPickerProvider)?.pickAccount();
+    if (idToken == null) return;
+    await _save(await guardApi(() => _api.signInWithGoogle(idToken)));
+  }
+
   Future<void> signOut() async {
     try {
       await guardApi(_api.signOut);
@@ -50,6 +59,11 @@ class SessionController extends AsyncNotifier<AuthUser?> {
     }
     await _tokens.clear();
     state = const AsyncData(null);
+    try {
+      await ref.read(googleAccountPickerProvider)?.signOut();
+    } on Exception {
+      // Only makes the phone forget the last picked account.
+    }
   }
 
   Future<void> _save(AuthResult result) async {

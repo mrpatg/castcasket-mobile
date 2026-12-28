@@ -62,8 +62,9 @@ sessions). `app_core` already stores the token and sends it.
 
 - Sign up / sign in / sign out (`/api/auth/sign-up/email`, `sign-in/email`,
   `sign-out`, `get-session`); forgot password; resend confirmation.
-- Google sign-in (`/api/auth/sign-in/social`): needs a deep-link callback
-  (Android App Links / custom scheme) wired into the router.
+- [x] Google sign-in on Android with the system account picker
+      (`/api/auth/sign-in/social` with an ID token; see SETUP.md). iOS needs
+      its own OAuth client.
 - **Following**: follow/unfollow movies, shows, people
   (`/me/favorites`, up to 500). "Following" tab with live status.
 - **My score**: header tally from `/me/stats` (alive/dead across what you

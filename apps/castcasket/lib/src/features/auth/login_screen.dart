@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
 import '../../widgets/site.dart';
+import 'google_account_picker.dart';
 import 'session.dart';
 
-/// Email + password sign in and sign up. The router moves on to My picks
+/// Google, or email + password, sign in and sign up. The router moves on to My picks
 /// once the session has a user.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.startOnSignUp = false});
@@ -37,26 +38,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    final session = ref.read(sessionProvider.notifier);
+    await _run(
+      () => _signUp
+          ? session.signUp(
+              _name.text.trim(),
+              _email.text.trim(),
+              _password.text,
+            )
+          : session.signIn(_email.text.trim(), _password.text),
+      describe: (e) =>
+          e.isUnauthorized ? 'Wrong email or password.' : e.message,
+    );
+  }
+
+  Future<void> _google() => _run(
+    ref.read(sessionProvider.notifier).signInWithGoogle,
+    describe: (e) => switch (e) {
+      // The server only joins Google to an existing account whose email is
+      // confirmed; otherwise someone could sign up with your address first.
+      ApiException(code: 'OAUTH_LINK_ERROR') =>
+        'You already have an account with this email, but the email is not '
+            'confirmed yet. Sign in with your password, or open the link in '
+            'your confirmation email and try again.',
+      ApiException(isUnauthorized: true) =>
+        "Google sign-in didn't work. Please try again, or use your email "
+            'and password.',
+      _ => e.message,
+    },
+  );
+
+  Future<void> _run(
+    Future<void> Function() signIn, {
+    required String Function(ApiException) describe,
+  }) async {
     setState(() {
       _busy = true;
       _error = null;
     });
-    final session = ref.read(sessionProvider.notifier);
     try {
-      if (_signUp) {
-        await session.signUp(
-          _name.text.trim(),
-          _email.text.trim(),
-          _password.text,
-        );
-      } else {
-        await session.signIn(_email.text.trim(), _password.text);
-      }
+      await signIn();
     } on ApiException catch (e) {
-      setState(
-        () =>
-            _error = e.isUnauthorized ? 'Wrong email or password.' : e.message,
-      );
+      if (mounted) setState(() => _error = describe(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -101,6 +124,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: TextStyle(color: c.muted, height: 1.4),
                         ),
                         const SizedBox(height: 4),
+                        if (ref.watch(googleAccountPickerProvider) != null) ...[
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : _google,
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 46),
+                            ),
+                            icon: Image.asset(
+                              'assets/brand/google_g.png',
+                              width: 20,
+                              height: 20,
+                            ),
+                            label: const Text('Continue with Google'),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              const Expanded(child: Divider()),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: Text(
+                                  'or with email',
+                                  style: TextStyle(
+                                    color: c.muted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const Expanded(child: Divider()),
+                            ],
+                          ),
+                        ],
                         if (_signUp) ...[
                           label('Name'),
                           TextFormField(

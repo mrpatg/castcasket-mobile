@@ -47,6 +47,7 @@ dependencies:
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
   shared_preferences: ^2.5.6
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +62,7 @@ dev_dependencies:
   flutter_native_splash: ^2.4.8
   integration_test:
     sdk: flutter
+  google_sign_in_platform_interface: ^3.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
