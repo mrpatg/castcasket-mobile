@@ -15,6 +15,8 @@ class SessionController extends AsyncNotifier<AuthUser?> {
   TokenStore get _tokens => ref.read(tokenStoreProvider);
   CastCasketApi get _api => ref.read(apiProvider);
 
+  bool get isSignedIn => state.value != null;
+
   @override
   Future<AuthUser?> build() async {
     final token = await _tokens.read();
