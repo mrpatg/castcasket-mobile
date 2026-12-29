@@ -103,6 +103,9 @@ Future<void> _pump(
       child: const CastCasketApp(),
     ),
   );
+  // Start the intro, then let it finish.
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 2));
   await _settle(tester);
 }
 
