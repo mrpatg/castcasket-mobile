@@ -7,7 +7,7 @@ abstract final class Brand {
   /// The full palette is in theme.dart.
   static const background = Color(0xFF141114);
 
-  /// The site icon's red, and a paler shade of it, for the intro's fluid.
+  /// The site icon's red, and a paler shade of it, for the intro's caskets.
   static const red = Color(0xFF8A3B2E);
   static const redCrest = Color(0xFFB5523F);
 
