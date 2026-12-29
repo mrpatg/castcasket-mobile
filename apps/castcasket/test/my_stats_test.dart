@@ -105,7 +105,7 @@ Future<void> _pump(
   );
   // Start the intro, then let it finish.
   await tester.pump();
-  await tester.pump(const Duration(seconds: 2));
+  await tester.pump(const Duration(seconds: 3));
   await _settle(tester);
 }
 

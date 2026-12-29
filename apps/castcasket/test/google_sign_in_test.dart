@@ -186,7 +186,7 @@ void main() {
 
     // Start the intro, then let it finish.
     await tester.pump();
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     await settle();
     expect(tab(), AppShell.homeIndex);
     await tester.tap(

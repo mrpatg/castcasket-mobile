@@ -36,7 +36,7 @@ void main() {
     }
 
     // Let the intro finish.
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 3));
     await tester.pump();
 
     expect(find.byType(NavigationBar), findsOneWidget);

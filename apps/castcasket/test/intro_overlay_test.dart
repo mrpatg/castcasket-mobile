@@ -1,10 +1,11 @@
 import 'package:castcasket/src/features/splash/intro_overlay.dart';
+import 'package:castcasket/src/features/splash/rolodex_intro_painter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   final painter = find.byWidgetPredicate(
-    (w) => w is CustomPaint && w.painter is IntroPainter,
+    (w) => w is CustomPaint && w.painter is RolodexIntroPainter,
   );
 
   Future<int Function()> pumpApp(

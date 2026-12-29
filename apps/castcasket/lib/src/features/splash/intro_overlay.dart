@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../brand.dart';
+import 'rolodex_intro_painter.dart';
 
 /// Plays the intro once over [child] when the app starts: red fluid fills the
 /// casket, floods the black launch screen, then washes off the top to show the
@@ -16,7 +17,7 @@ class IntroOverlay extends StatefulWidget {
 
   final Widget child;
 
-  static const duration = Duration(milliseconds: 1800);
+  static const duration = Duration(milliseconds: 2200);
 
   @override
   State<IntroOverlay> createState() => _IntroOverlayState();
@@ -58,8 +59,8 @@ class _IntroOverlayState extends State<IntroOverlay>
   }
 
   void _skip() {
-    if (_controller.value < IntroPainter.washStart) {
-      _controller.forward(from: IntroPainter.washStart);
+    if (_controller.value < RolodexIntroPainter.lastFlip) {
+      _controller.forward(from: RolodexIntroPainter.lastFlip);
     }
   }
 
@@ -77,7 +78,7 @@ class _IntroOverlayState extends State<IntroOverlay>
                 behavior: HitTestBehavior.opaque,
                 onTap: _skip,
                 child: RepaintBoundary(
-                  child: CustomPaint(painter: IntroPainter(_controller)),
+                  child: CustomPaint(painter: RolodexIntroPainter(_controller)),
                 ),
               ),
             ),
