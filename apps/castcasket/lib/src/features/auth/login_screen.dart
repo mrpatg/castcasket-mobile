@@ -8,8 +8,8 @@ import '../../widgets/site.dart';
 import 'google_account_picker.dart';
 import 'session.dart';
 
-/// Google, or email + password, sign in and sign up. The router moves on to My picks
-/// once the session has a user.
+/// Google, or email + password, sign in and sign up. Opens Home once the
+/// session has a user.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.startOnSignUp = false});
 
@@ -72,12 +72,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     Future<void> Function() signIn, {
     required String Function(ApiException) describe,
   }) async {
+    // Signing in replaces this screen, so its context may be gone afterwards.
+    final router = GoRouter.of(context);
+    final session = ref.read(sessionProvider.notifier);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
       await signIn();
+      // Still signed out if the Google account picker was closed.
+      if (session.isSignedIn) router.go('/');
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = describe(e));
     } finally {

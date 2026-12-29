@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:app_core/app_core.dart';
+import 'package:castcasket/src/app.dart';
 import 'package:castcasket/src/features/account/account_screen.dart';
 import 'package:castcasket/src/features/auth/google_account_picker.dart';
 import 'package:castcasket/src/features/auth/session.dart';
 import 'package:castcasket/src/providers.dart';
+import 'package:castcasket/src/shell/app_shell.dart';
 import 'package:castcasket/src/theme.dart';
 import 'package:castcasket_api/castcasket_api.dart';
 import 'package:dio/dio.dart';
@@ -147,6 +149,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(sessionProvider).value, isNull);
     expect(picker.signOuts, 1);
+  });
+
+  testWidgets('signing in from the Account tab opens Home', (tester) async {
+    String? picked;
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
+      ..httpClientAdapter = _FakeServer(200, _user);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appConfigProvider.overrideWithValue(
+            const AppConfig(
+              env: 'test',
+              appName: 'Test',
+              apiBaseUrl: 'https://example.test',
+            ),
+          ),
+          apiProvider.overrideWithValue(CastCasketApi(dio)),
+          tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+          googleAccountPickerProvider.overrideWithValue(
+            _FakePicker(() async => picked),
+          ),
+        ],
+        child: const CastCasketApp(),
+      ),
+    );
+    // Home has endless spinners here, so pumpAndSettle would time out.
+    Future<void> settle() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    int tab() =>
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+    await settle();
+    expect(tab(), AppShell.homeIndex);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.person_outline),
+      ),
+    );
+    await settle();
+    expect(tab(), 4);
+
+    // Closing the picker leaves you on the sign-in form.
+    await tester.tap(_button);
+    await settle();
+    expect(tab(), 4);
+
+    picked = 'id-token';
+    await tester.tap(_button);
+    await settle();
+    expect(tab(), AppShell.homeIndex);
+    expect(find.text('Your picks'), findsOneWidget);
   });
 
   testWidgets('closing the picker changes nothing', (tester) async {
