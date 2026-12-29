@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
+import '../features/account/my_stats.dart';
 import '../features/auth/session.dart';
 import '../format.dart';
 import '../router.dart';
@@ -67,7 +68,7 @@ class Wordmark extends StatelessWidget {
 }
 
 /// The site header: logo and wordmark, an optional search field, and a
-/// sign-in pill (or your initial) that opens the Account tab.
+/// sign-in pill (or your score and photo) that opens the Account tab.
 class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
   const SiteAppBar({super.key, this.showSearch = true});
 
@@ -88,23 +89,46 @@ class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       titleSpacing: canPop ? 0 : 16,
       leading: canPop ? const BackButton() : null,
-      title: Row(
-        children: [
-          GestureDetector(
-            onTap: () => context.go('/'),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [LogoMark(), SizedBox(width: 8), Wordmark()],
+      title: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            GestureDetector(
+              onTap: () => context.go('/'),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const LogoMark(),
+                  // Your score and a back button can leave no room for it.
+                  if (box.maxWidth >= 200) ...[
+                    const SizedBox(width: 8),
+                    const Wordmark(),
+                  ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          if (showSearch)
-            Expanded(child: _HeaderSearch(onTap: () => context.go('/search')))
-          else
-            const Spacer(),
-        ],
+            const SizedBox(width: 10),
+            if (showSearch)
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => box.maxWidth < 90
+                      ? Align(
+                          alignment: Alignment.centerRight,
+                          child: IconButton(
+                            tooltip: 'Search',
+                            onPressed: () => context.go('/search'),
+                            icon: Icon(Icons.search, color: c.muted),
+                          ),
+                        )
+                      : _HeaderSearch(onTap: () => context.go('/search')),
+                ),
+              )
+            else
+              const Spacer(),
+          ],
+        ),
       ),
       actions: [
+        if (!onAccountTab && user != null) const Center(child: ScorePill()),
         if (!onAccountTab)
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -127,18 +151,7 @@ class SiteAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 : IconButton(
                     tooltip: 'Account',
                     onPressed: () => context.go('/account'),
-                    icon: CircleAvatar(
-                      radius: 15,
-                      backgroundColor: c.field,
-                      child: Text(
-                        user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
-                        style: TextStyle(
-                          color: c.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
+                    icon: UserAvatar(user: user, radius: 15),
                   ),
           ),
       ],
