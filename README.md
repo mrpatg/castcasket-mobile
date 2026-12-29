@@ -47,6 +47,9 @@ First time on a new machine: [docs/SETUP.md](docs/SETUP.md).
   `splash_android12.png` (1152px, logo inside the middle 640px)
 - After replacing them, regenerate the native splash:
   `cd apps/castcasket && dart run flutter_native_splash:create`
+- App icon: the site's `favicon.svg`. iOS uses `AppIcon.appiconset/AppIcon.png`;
+  Android uses `drawable/ic_launcher_foreground.xml` on the colour in
+  `values/ic_launcher_background.xml`, and `mipmap-*/ic_launcher.png` before Android 8
 
 ## Reusing this as a base
 
