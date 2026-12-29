@@ -10,3 +10,4 @@ export 'src/collections.dart';
 export 'src/filters.dart';
 export 'src/models.dart';
 export 'src/reports.dart';
+export 'src/tally.dart';

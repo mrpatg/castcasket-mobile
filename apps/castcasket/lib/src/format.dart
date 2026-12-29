@@ -137,3 +137,9 @@ String moreCredits(ListDeath d) {
   if (movies == 0) return ' and ${n(shows, 'more show')}';
   return ' and $total more (${n(movies, 'movie')}, ${n(shows, 'show')})';
 }
+
+/// "12,345", or "12k" when [short].
+String formatCount(int n, {bool short = false}) {
+  if (short && n >= 10000) return '${(n / 1000).round()}k';
+  return '$n'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+}

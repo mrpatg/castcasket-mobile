@@ -3,10 +3,12 @@ import 'package:castcasket_api/castcasket_api.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../format.dart';
 import '../../providers.dart';
 import '../../router.dart';
 import '../../theme.dart';
 import '../../widgets/site.dart';
+import '../account/my_stats.dart';
 import '../auth/session.dart';
 import '../home/home_screen.dart';
 
@@ -54,6 +56,45 @@ class _Heading extends StatelessWidget {
   );
 }
 
+/// Alive and dead across all your pick lists.
+class _PicksScore extends StatelessWidget {
+  const _PicksScore({required this.score});
+
+  final TallyPart score;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = SiteColors.of(context);
+    const bold = FontWeight.w700;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '${formatCount(score.alive)} alive',
+                  style: TextStyle(color: c.alive, fontWeight: bold),
+                ),
+                const TextSpan(text: '  '),
+                TextSpan(
+                  text: '${formatCount(score.dead)} dead',
+                  style: TextStyle(color: c.dead, fontWeight: bold),
+                ),
+              ],
+            ),
+            style: const TextStyle(fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          CastBar(alive: score.alive, dead: score.dead, unknown: 0),
+        ],
+      ),
+    );
+  }
+}
+
 class _PicksList extends ConsumerWidget {
   const _PicksList();
 
@@ -61,15 +102,21 @@ class _PicksList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = SiteColors.of(context);
     final value = ref.watch(myPicksProvider);
+    final score = ref.watch(myTallyProvider).value?.picks;
     return AsyncView(
       value: value,
       onRetry: () => ref.invalidate(myPicksProvider),
       data: (lists) => RefreshIndicator(
-        onRefresh: () => ref.refresh(myPicksProvider.future),
+        onRefresh: () {
+          ref.invalidate(myTallyProvider);
+          return ref.refresh(myPicksProvider.future);
+        },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(0, 20, 0, 32),
           children: [
             const _Heading(),
+            if (score != null && score.alive + score.dead > 0)
+              _PicksScore(score: score),
             const SizedBox(height: 14),
             if (lists.isEmpty) ...[
               const SizedBox(height: 60),

@@ -5,6 +5,7 @@ import 'filters.dart';
 import 'json.dart';
 import 'models.dart';
 import 'reports.dart';
+import 'tally.dart';
 
 /// Endpoints of the CastCasket v1 API. Pass in a configured [Dio] (base URL,
 /// auth interceptor) so this class stays free of app concerns.
@@ -182,6 +183,10 @@ class CastCasketApi {
     if (data is! Map<String, dynamic> || data['user'] is! Map) return null;
     return AuthUser.fromJson(data['user'] as Json);
   }
+
+  /// `GET /api/v1/me/stats` (auth): your alive/dead score.
+  Future<Tally> myTally() async =>
+      Tally.fromStats(await _get('/api/v1/me/stats'));
 
   // ---- Pick lists
 

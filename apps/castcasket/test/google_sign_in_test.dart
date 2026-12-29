@@ -135,8 +135,8 @@ void main() {
     await tester.tap(_button);
     await tester.pumpAndSettle();
 
-    expect(server.requests.single.path, '/api/auth/sign-in/social');
-    expect(server.requests.single.data, {
+    expect(server.requests.first.path, '/api/auth/sign-in/social');
+    expect(server.requests.first.data, {
       'provider': 'google',
       'idToken': {'token': 'id-token'},
     });

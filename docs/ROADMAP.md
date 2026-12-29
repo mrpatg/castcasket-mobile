@@ -67,8 +67,8 @@ sessions). `app_core` already stores the token and sends it.
       its own OAuth client.
 - **Following**: follow/unfollow movies, shows, people
   (`/me/favorites`, up to 500). "Following" tab with live status.
-- **My score**: header tally from `/me/stats` (alive/dead across what you
-  follow).
+- [x] **My score**: tally from `/me/stats` (alive/dead across what you follow
+      and pick) in the header, on Account and on My picks, with your photo.
 - **Pick lists** ("dead pool" style lists, max 20 people, 50 lists):
   create, rename, reorder (drag), notes, add/remove people (`/me/picks/*`).
 - **Followed lists**: follow other users' pick lists (`/me/followed-picks`).
