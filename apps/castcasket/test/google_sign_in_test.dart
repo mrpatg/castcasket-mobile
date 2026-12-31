@@ -184,6 +184,9 @@ void main() {
     int tab() =>
         tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
+    // Start the intro, then let it finish.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
     await settle();
     expect(tab(), AppShell.homeIndex);
     await tester.tap(

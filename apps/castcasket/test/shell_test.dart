@@ -35,6 +35,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
+    // Let the intro finish.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationDestination), findsNWidgets(5));
     expect(find.text('Make your picks'), findsOneWidget);
